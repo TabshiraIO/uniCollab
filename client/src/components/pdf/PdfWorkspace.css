@@ -1,0 +1,423 @@
+/* client/src/components/pdf/PdfWorkspace.css
+   Styles of the PDF Workspace page. Everything is nested inside .pdf-workspace,
+   so these rules cannot change the Chat page or any other page. */
+
+.pdf-workspace {
+  min-height: 100vh;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #202938;
+  background: #f3f5fa;
+
+  & *,
+  & *::before,
+  & *::after {
+    box-sizing: border-box;
+  }
+
+  & button,
+  & select {
+    font: inherit;
+  }
+
+  & button {
+    cursor: pointer;
+  }
+
+  & button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .app {
+    max-width: 1450px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+
+  .app-header {
+    margin-bottom: 20px;
+  }
+
+  .app-header h1 {
+    margin: 0 0 7px;
+    color: #243b67;
+    font-size: 28px;
+  }
+
+  .app-header p {
+    margin: 0;
+    color: #68758b;
+    line-height: 1.5;
+  }
+
+  /* Highlight controls are above the PDF. */
+  .highlight-toolbar {
+    position: relative;
+    z-index: 10;
+    margin-bottom: 20px;
+    padding: 18px;
+    background: white;
+    border: 1px solid #dfe5ef;
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgb(30 48 85 / 5%);
+  }
+
+  .toolbar-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 24px;
+  }
+
+  .lecture-picker,
+  .color-picker {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .lecture-picker label,
+  .toolbar-label {
+    color: #35435b;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .lecture-picker select {
+    min-width: 160px;
+    padding: 10px 12px;
+    background: white;
+    border: 1px solid #ccd4e2;
+    border-radius: 7px;
+  }
+
+  .color-options {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .color-choice {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 2px solid #d1d8e4;
+    border-radius: 50%;
+  }
+
+  .color-choice:hover {
+    transform: scale(1.08);
+  }
+
+  .color-choice.selected {
+    outline: 3px solid #315fc4;
+    outline-offset: 2px;
+  }
+
+  .toolbar-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .primary-button,
+  .secondary-button {
+    padding: 10px 15px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-weight: 600;
+  }
+
+  .primary-button {
+    color: white;
+    background: #315fc4;
+  }
+
+  .primary-button:hover:not(:disabled) {
+    background: #244da5;
+  }
+
+  .secondary-button {
+    color: #34435c;
+    background: #f4f6fa;
+    border-color: #d9dfeb;
+  }
+
+  .secondary-button:hover:not(:disabled) {
+    background: #e8edf6;
+  }
+
+  .selection-preview {
+    min-height: 44px;
+    margin-top: 16px;
+    padding: 12px 14px;
+    background: #f6f8fc;
+    border: 1px solid #e4e9f2;
+    border-radius: 8px;
+  }
+
+  .selection-hint {
+    color: #68758b;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .selection-status {
+    display: block;
+    margin-bottom: 7px;
+    color: #315fc4;
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .selection-preview p {
+    margin: 0;
+    color: #27364e;
+    font-size: 14px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* PDF area */
+  .pdf-panel,
+  .saved-highlights {
+    min-width: 0;
+    overflow: hidden;
+    background: white;
+    border: 1px solid #dfe5ef;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgb(30 48 85 / 4%);
+  }
+
+  .pdf-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid #e6eaf2;
+  }
+
+  .pdf-heading h2,
+  .saved-highlights h2 {
+    margin: 0;
+    color: #263958;
+    font-size: 17px;
+  }
+
+  .pdf-heading span {
+    color: #6a768b;
+    font-size: 13px;
+  }
+
+  .pdf-viewer {
+    max-height: 78vh;
+    min-height: 400px;
+    overflow: auto;
+    padding: 24px;
+    background: #e9edf5;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .pdf-viewer .react-pdf__Document {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+  }
+
+  /* The wrapper must match the rendered PDF page dimensions. */
+  .pdf-page {
+    position: relative;
+    flex: 0 0 auto;
+    width: fit-content;
+    margin: 0 auto;
+    padding: 0;
+    background: white;
+    box-shadow: 0 3px 12px rgb(0 0 0 / 13%);
+  }
+
+  .pdf-page .react-pdf__Page {
+    position: relative;
+    margin: 0;
+  }
+
+  /*
+   * Important:
+   * Do not force the canvas height or width with CSS.
+   * React-PDF sets the canvas and text layer dimensions itself.
+   */
+  .pdf-page canvas {
+    display: block;
+  }
+
+  /* Keep the PDF text layer selectable. */
+  .pdf-page .textLayer {
+    z-index: 2;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .pdf-page .textLayer span {
+    cursor: text;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  /* Saved highlights cannot block mouse selection. */
+  .highlight-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .saved-highlight {
+    position: absolute;
+    display: block;
+    border-radius: 1px;
+    opacity: 0.43;
+    pointer-events: none;
+  }
+
+  /* Saved highlight list */
+  .saved-highlights {
+    margin-top: 20px;
+    padding: 20px;
+  }
+
+  .saved-highlights h2 {
+    margin-bottom: 14px;
+  }
+
+  .empty-message {
+    margin: 0;
+    color: #68758b;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .highlight-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .highlight-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 13px 0;
+    border-bottom: 1px solid #edf0f5;
+  }
+
+  .highlight-item:last-child {
+    border-bottom: 0;
+  }
+
+  .color-dot {
+    flex: 0 0 13px;
+    width: 13px;
+    height: 13px;
+    margin-top: 4px;
+    border: 1px solid rgb(0 0 0 / 10%);
+    border-radius: 50%;
+  }
+
+  .highlight-details {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .highlight-details p {
+    margin: 0 0 5px;
+    color: #35435b;
+    font-size: 14px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  .highlight-details span {
+    color: #788398;
+    font-size: 12px;
+  }
+
+  .remove-button {
+    padding: 5px 0;
+    color: #315fc4;
+    background: transparent;
+    border: 0;
+    font-size: 12px;
+  }
+
+  .remove-button:hover {
+    text-decoration: underline;
+  }
+
+  .loading-message {
+    padding: 30px;
+    color: #68758b;
+    text-align: center;
+  }
+
+  .error-message {
+    margin: 12px 0;
+    padding: 12px;
+    color: #9d2820;
+    background: #fff0ee;
+    border: 1px solid #f2c6c2;
+    border-radius: 7px;
+  }
+
+  .app-footer {
+    margin-top: 18px;
+    color: #778197;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 800px) {
+    .app {
+      padding: 12px;
+    }
+
+    .app-header h1 {
+      font-size: 23px;
+    }
+
+    .toolbar-row {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .toolbar-buttons {
+      margin-left: 0;
+    }
+
+    .pdf-viewer {
+      padding: 12px;
+    }
+
+    .pdf-page {
+      max-width: 100%;
+    }
+  }
+  @media (max-width: 1100px) {
+    .toolbar-buttons {
+      margin-left: 0;
+    }
+  }
+}
+
+/* The shared #root (index.css) is a narrow centered column with centered text.
+   This page needs the full width and left-aligned text, so only when it is shown: */
+#root:has(.pdf-workspace) {
+  width: 100%;
+  border-inline: 0;
+  text-align: left;
+}
