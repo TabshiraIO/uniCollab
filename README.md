@@ -2,7 +2,6 @@
 
 A collaborative study platform for university students: course input and dashboard, PDF workspace, Exam Mode (AI study hub) and one-to-one AI chat. CSE327 Software Engineering project.
 
-**Who owns which file:** see [docs/STRUCTURE.md](docs/STRUCTURE.md). Please read it before you start.
 
 ## Tech stack
 
