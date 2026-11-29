@@ -1,0 +1,248 @@
+.dashboard {
+  /* Full-width page background; the side padding keeps the content in a centered 900px column. */
+  box-sizing: border-box;
+  min-height: calc(100dvh - var(--nav-height));
+  padding: 32px max(24px, calc((100% - 900px) / 2));
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: Arial, Helvetica, sans-serif;
+  text-align: left;
+}
+
+.dashboard h1 {
+  margin: 0 0 24px 0;
+  text-align: center;
+  font-size: 34px;
+  font-weight: 800;
+  color: var(--color-text);
+}
+
+.dashboard .section-title {
+  margin: 30px 0 14px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.dashboard .card {
+  background: var(--color-surface);
+  border: none;
+  border-radius: 16px;
+  padding: 22px;
+  margin-bottom: 18px;
+  box-shadow: 0 4px 14px rgba(120, 80, 40, 0.12);
+}
+
+.dashboard .card h3 { margin: 0 0 14px 0; font-size: 17px; font-weight: 700; color: var(--color-accent); }
+
+.dashboard input[type=text] {
+  padding: 10px 14px;
+  margin: 4px 6px 4px 0;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  outline: none;
+  background: var(--color-bg-band);
+  color: var(--color-text);
+}
+
+.dashboard input[type=text]:focus { background: var(--color-bg-band-2); }
+
+.dashboard input[type=file] { margin: 6px 6px 6px 0; font-size: 14px; color: var(--color-text); }
+
+.dashboard input[type=file]::file-selector-button {
+  padding: 9px 16px;
+  margin-right: 10px;
+  border: none;
+  border-radius: 10px;
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dashboard input[type=file]::file-selector-button:hover { background: var(--color-bg-band-2); }
+
+.dashboard button {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 10px;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.dashboard button:hover { background: var(--color-accent-hover); }
+
+.dashboard button:disabled { background: var(--color-text-muted); cursor: default; }
+
+.dashboard .small-btn { padding: 7px 14px; font-size: 13px; background: var(--color-text-muted); }
+
+.dashboard .small-btn:hover { background: var(--color-text-soft); }
+
+.dashboard .edit-btn {
+  padding: 7px 14px;
+  font-size: 13px;
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+  border: none;
+}
+
+.dashboard .edit-btn:hover { background: var(--color-bg-band-2); }
+
+.dashboard .delete-btn {
+  padding: 7px 14px;
+  font-size: 13px;
+  background: var(--color-error-text);
+  color: var(--color-on-accent);
+  border: none;
+}
+
+.dashboard .delete-btn:hover { background: color-mix(in oklab, var(--color-error-text) 85%, black); }
+
+.dashboard .course-card { padding: 0; overflow: hidden; background: var(--color-bg-band); }
+
+.dashboard .course-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 22px;
+  cursor: pointer;
+  background: transparent;
+}
+
+.dashboard .course-head:hover { background: var(--color-bg-band-2); }
+
+.dashboard .course-name { font-size: 18px; font-weight: 700; color: var(--color-text); }
+
+.dashboard .head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+.dashboard .course-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+.dashboard .arrow { font-size: 22px; color: var(--color-accent); margin-left: 4px; }
+
+.dashboard .course-body { padding: 4px 22px 22px; }
+
+.dashboard .note {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  margin-bottom: 10px;
+  background: var(--color-surface);
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  color: var(--color-text);
+}
+
+.dashboard .note:hover { background: var(--color-bg-band); }
+
+.dashboard .note.selected { background: var(--color-accent-soft); }
+
+.dashboard .note small { color: var(--color-text-muted); }
+
+.dashboard .note-info { min-width: 0; }
+
+.dashboard .note-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+.dashboard .note-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
+
+.dashboard .viewer {
+  margin: 16px 0;
+  padding: 16px;
+  border: none;
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: 0 3px 12px rgba(120, 80, 40, 0.12);
+}
+
+.dashboard .viewer-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+
+.dashboard .viewer h4 { margin: 0; color: var(--color-accent); }
+
+.dashboard .viewer iframe { width: 100%; height: 600px; border: none; border-radius: 12px; background: var(--color-bg-band); }
+
+.dashboard .viewer img { max-width: 100%; border-radius: 12px; }
+
+.dashboard a { color: var(--color-accent); font-weight: 600; }
+
+.dashboard .upload-row {
+  margin-top: 16px;
+  padding: 14px;
+  border: none;
+  border-radius: 12px;
+  background: var(--color-bg-band);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.dashboard .muted { color: var(--color-text-muted); }
+
+.dashboard .hint { font-size: 13px; margin: 8px 0 0; }
+
+
+/* ===== Kiln theme overrides (kept at the end on purpose: they win over the rules above) ===== */
+
+/* Page: theme colors and fonts instead of the old beige. */
+.dashboard {
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+}
+
+/* Headings: Boska, neutral color (the accent is kept for buttons and links). */
+.dashboard h1,
+.dashboard .section-title,
+.dashboard .card h3,
+.dashboard .viewer h4 {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+}
+
+/* Panels: 1px line instead of a shadow, 28px corners. */
+.dashboard .card,
+.dashboard .viewer {
+  box-shadow: none;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+}
+
+/* Inputs: 16px corners and a visible 1px line. */
+.dashboard input[type=text] {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  font-family: inherit;
+}
+
+/* Buttons: round pills that lift 1px on hover and press. */
+.dashboard button,
+.dashboard input[type=file]::file-selector-button {
+  border-radius: var(--radius-pill);
+  font-family: inherit;
+  color: var(--color-on-accent);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.dashboard .edit-btn,
+.dashboard input[type=file]::file-selector-button {
+  color: var(--color-text);
+}
+.dashboard button:hover:not(:disabled),
+.dashboard button:active:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+/* The old input rule removed the focus outline. Bring a visible ring back. */
+.dashboard :is(button, input, a):focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
