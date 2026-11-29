@@ -1,0 +1,50 @@
+/* Login and registration: the animated-ring design, in the UniCollab ember palette.
+   Same tokens and the same data-theme switch as the landing page. */
+:root { --auth-error: oklch(48% 0.17 27); --ring-idle: color-mix(in oklch, var(--color-ink) 45%, transparent); }
+:root[data-theme="dark"] { --auth-error: var(--color-error); --ring-idle: color-mix(in oklch, var(--color-ink) 55%, transparent); }
+
+.auth { position: relative; min-height: 100svh; overflow-x: clip; background: var(--color-paper); color: var(--color-ink); }
+
+/* the strings: small, hanging from the very top, behind everything */
+.auth-lights { position: absolute; top: 0; left: 0; right: 0; height: 240px; pointer-events: none; z-index: 0; }
+.auth-nav { position: relative; z-index: var(--z-raised); }
+.auth-nav-end { margin-left: auto; }
+
+.auth-main { position: relative; z-index: var(--z-base); display: flex; flex-direction: column; align-items: center;
+  padding: 165px var(--space-lg) var(--space-2xl); }
+
+/* message under the strings */
+.auth-copy { text-align: center; margin-bottom: var(--space-lg); }
+.auth-copy h1 { font-size: var(--text-lg); max-width: none; line-height: 1.2; }
+.auth-copy .lead { font-size: var(--text-sm); line-height: 1.5; color: var(--color-muted); margin: var(--space-xs) auto 0; max-width: 42ch; }
+
+/* the ring: one still circle with a little glow. It is part of the layout, so it can never reach the strings. */
+.ring { position: relative; width: min(var(--ring-d), 100%); aspect-ratio: 1; display: grid; place-items: center; }
+.ring i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--color-accent); pointer-events: none; z-index: 0;
+  box-shadow: 0 0 14px color-mix(in oklch, var(--color-accent) 50%, transparent), inset 0 0 12px color-mix(in oklch, var(--color-accent) 25%, transparent); }
+.ring-body { position: relative; z-index: 1; width: min(var(--form-w), 100%); }
+.auth-form { display: grid; gap: 10px; }
+
+/* small pill fields, placeholder carries the label */
+.field { display: grid; gap: var(--space-3xs); }
+.field-box { position: relative; display: flex; }
+.field-box input { width: 100%; flex: 1 1 auto; background: transparent; border: 1.5px solid var(--ring-idle); border-radius: var(--radius-pill);
+  padding: 9px 14px; font-size: var(--text-xs); line-height: 1.2; transition: border-color var(--dur-short) var(--ease-out); }
+.field-box input:focus { border-color: var(--color-accent); }
+.field-box:has(.reveal) input { padding-right: 56px; }
+.field input[aria-invalid="true"] { border-color: var(--auth-error); }
+.reveal { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: transparent; border: 0; color: var(--color-muted);
+  font-size: 0.75rem; padding: 6px 10px; border-radius: var(--radius-pill); cursor: pointer; transition: color var(--dur-micro) var(--ease-out); }
+.reveal:hover { color: var(--color-ink); }
+.field-error, .form-error { color: var(--auth-error); font-size: 0.75rem; padding-inline: 14px; }
+.form-error { text-align: center; }
+
+.auth-form .btn-primary { width: 100%; padding: 10px 16px; font-size: var(--text-sm); }
+.auth-switch { font-size: 0.75rem; text-align: center; }
+.auth-switch a { color: var(--color-ink); }
+
+@media (max-width: 600px) {
+  .auth-main { padding: 165px 8px var(--space-xl); }
+  .auth-copy { padding-inline: var(--space-md); }
+  .ring-body { width: min(var(--form-w), 68vw); }
+}

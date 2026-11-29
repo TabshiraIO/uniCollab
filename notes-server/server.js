@@ -9,6 +9,10 @@ const { Pool } = require('pg');
 const app = express();
 app.use(cors());
 app.use(express.json());
+const cookieParser = require('cookie-parser');
+const createAuthRouter = require('./auth.cjs');
+app.use(cookieParser());
+app.use('/api/auth', createAuthRouter());
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
