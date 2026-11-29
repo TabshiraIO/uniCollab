@@ -1,7 +1,9 @@
 import { Link, NavLink, Outlet } from 'react-router-dom'
 import './AppLayout.css'
+import ThemeToggle from './ThemeToggle'
 
 const NAV_LINKS = [
+    {to: '/notes', label: "Notes"},
     {to: '/chat', label: "AI Chat"},
     {to: '/pdf', label: "PDF Workspace"},
 ]
@@ -26,6 +28,7 @@ export default function AppLayout() {
                          </NavLink>
                       ))}
                     </nav>
+                    <ThemeToggle />
             </header>
             <div className="app-content">
                 <Outlet />

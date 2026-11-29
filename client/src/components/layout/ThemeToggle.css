@@ -1,0 +1,112 @@
+/* margin-left: auto pushes the switch to the right end of the menu bar. */
+.theme-toggle {
+  position: relative;
+  flex-shrink: 0;
+  width: 60px;
+  height: 28px;
+  margin-left: auto;
+  padding: 0;
+  overflow: hidden; /* clips the scenes to the pill shape */
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg-band);
+  cursor: pointer;
+}
+
+/* Two scenes sit on top of each other. Only the opacity changes between them. */
+.theme-toggle__scene {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.4s ease;
+}
+
+.theme-toggle__scene svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.theme-toggle__scene--day {
+  background: linear-gradient(90deg, var(--heat-5), var(--heat-4));
+  opacity: 1;
+}
+
+.theme-toggle__scene--night {
+  background: oklch(27% 0.045 45);
+  opacity: 0;
+}
+
+.theme-toggle[aria-checked='true'] .theme-toggle__scene--day {
+  opacity: 0;
+}
+
+.theme-toggle[aria-checked='true'] .theme-toggle__scene--night {
+  opacity: 1;
+}
+
+/* Day art */
+.sun-halo {
+  fill: var(--heat-6);
+  opacity: 0.45;
+}
+.sun {
+  fill: var(--heat-6);
+}
+.theme-toggle__scene--day .hill--back {
+  fill: oklch(70% 0.16 65);
+}
+.theme-toggle__scene--day .hill--front {
+  fill: oklch(62% 0.17 52);
+}
+
+/* Night art: warm browns only, no blue or purple. */
+.star {
+  fill: var(--night-text);
+  opacity: 0.85;
+}
+.moon {
+  fill: var(--night-text);
+}
+.theme-toggle__scene--night .hill--back {
+  fill: oklch(20% 0.03 42);
+}
+.theme-toggle__scene--night .hill--front {
+  fill: oklch(15% 0.025 42);
+}
+
+/* The round thumb. Light mode: right side. Dark mode: left side.
+   To flip the direction, swap the two translateX values below. */
+.theme-toggle__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 22px;
+  height: 22px;
+  border: 1px solid oklch(20% 0.02 40 / 0.25);
+  border-radius: 50%;
+  background: var(--night-text);
+  transform: translateX(32px);
+  transition: transform 0.45s cubic-bezier(0.34, 1.4, 0.64, 1); /* small bounce at the end */
+}
+
+.theme-toggle[aria-checked='true'] .theme-toggle__thumb {
+  transform: translateX(0);
+}
+
+.theme-toggle:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle__scene,
+  .theme-toggle__thumb {
+    transition: none;
+  }
+}
+
+
+/* In dark mode the 1px line needs to be brighter to separate the switch from the menu bar. */
+:root[data-theme='dark'] .theme-toggle {
+  border-color: oklch(95% 0.02 80 / 0.35);
+}
