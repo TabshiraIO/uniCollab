@@ -1,11 +1,26 @@
 -- 01_users_courses.sql
--- Tables for the Course Notes feature: courses and their uploaded materials.
+-- Tables for login (users) and for the Course Notes feature (courses and their uploaded materials).
 -- Safe to run many times because every statement uses IF NOT EXISTS.
 -- Taken from notes-server/schema.sql (branch aorpita), but rewritten by hand:
 -- the original is a pg_dump file that pgAdmin cannot run and that fails when
 -- the tables already exist.
--- There is no users table yet. When login is ready, a user_id column can be
--- added to courses (ALTER TABLE courses ADD COLUMN user_id INTEGER).
+-- Courses are shared by everybody for now. A user_id column can be added later
+-- (ALTER TABLE courses ADD COLUMN user_id INTEGER REFERENCES users(id)).
+
+-- Login accounts (register and login pages). Passwords are stored as bcrypt hashes, never as text.
+-- Taken from notes-server/auth.sql (branch aorpita).
+CREATE TABLE IF NOT EXISTS users (
+  id            SERIAL PRIMARY KEY,
+  name          TEXT NOT NULL,
+  email         TEXT NOT NULL UNIQUE, -- the server saves it in lower case, so one email = one account
+  password_hash TEXT NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- If a teammate's database already has an older users table without these two columns,
+-- these lines add them. They do nothing when the columns already exist.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS name TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT;
 
 CREATE TABLE IF NOT EXISTS courses (
   id    SERIAL PRIMARY KEY,

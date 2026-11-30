@@ -1,16 +1,22 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const cookieParser = require('cookie-parser');
+const { attachUser } = require('./services/auth');
+const authRouter = require('./routes/auth');
 const chatsRouter = require('./routes/chats');
 const pdfsRouter = require('./routes/pdfs');
-const coursesRouter = require('./routes/courses');   // <-- this line was missing
+const coursesRouter = require('./routes/courses');
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use(cookieParser()); // reads the login cookie (req.cookies)
+app.use(attachUser); // sets req.user when the cookie is valid; never blocks a request
+app.use('/api/auth', authRouter);
 app.use('/api/chats', chatsRouter);
 app.use('/api/pdfs', pdfsRouter);
-app.use('/api', coursesRouter);                      // <-- was '/api/courses'
+app.use('/api', coursesRouter);
 
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
