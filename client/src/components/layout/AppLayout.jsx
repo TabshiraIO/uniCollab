@@ -3,6 +3,7 @@ import './AppLayout.css'
 import ThemeToggle from './ThemeToggle'
 
 const NAV_LINKS = [
+    {to: '/dashboard', label: "Dashboard"},
     {to: '/notes', label: "Notes"},
     {to: '/chat', label: "AI Chat"},
     {to: '/pdf', label: "PDF Workspace"},

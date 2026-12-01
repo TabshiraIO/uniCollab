@@ -6,6 +6,7 @@ import Register from './pages/Register.jsx'
 import Chat from './pages/Chat.jsx'
 import PdfWorkspace from './pages/PdfWorkspace.jsx'
 import Notes from './pages/Notes.jsx'
+import Dashboard from './pages/Dashboard.jsx'
 
 export default function App() {
   return (
@@ -17,6 +18,7 @@ export default function App() {
 
       {/* The app pages share the top menu bar. */}
       <Route element={<AppLayout />}>
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/chat" element={<Chat />} />
         <Route path="/chat/:chatId" element={<Chat />} />
         <Route path="/pdf" element={<PdfWorkspace />} />

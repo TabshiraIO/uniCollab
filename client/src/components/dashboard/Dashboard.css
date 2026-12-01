@@ -1,0 +1,189 @@
+/* client/src/components/dashboard/Dashboard.css
+   Styles of the Dashboard home page (pages/Dashboard.jsx).
+   Every class starts with "dash-home", on purpose: the Notes page already uses the plain
+   class names ".dashboard", ".card" and ".wrap", and its CSS must not touch this page. */
+
+.dash-home {
+  box-sizing: border-box;
+  min-height: calc(100dvh - var(--nav-height));
+  /* Side padding keeps the content in a centered column of at most 1100px. */
+  padding: var(--space-7) max(var(--space-6), calc((100% - 1100px) / 2));
+  color: var(--color-text);
+  text-align: left;
+}
+
+.dash-home__title {
+  margin: 0 0 var(--space-2);
+}
+
+.dash-home__subtitle {
+  margin: 0 0 var(--space-6);
+  color: var(--color-text-muted);
+}
+
+/* ---------- exam banner (night colors, like the hero) ---------- */
+
+.dash-home__banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-5);
+  margin-bottom: var(--space-6);
+  padding: var(--space-6);
+  border-radius: var(--radius-input);
+  background: var(--night-bg);
+  color: var(--night-text);
+}
+
+.dash-home__banner-title {
+  margin: 0 0 var(--space-2);
+  font-size: 1.15rem;
+  color: var(--night-text);
+}
+
+.dash-home__banner-text {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--night-text-2);
+  font-size: 0.9rem;
+}
+
+.dash-home__banner-button {
+  min-height: 44px;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dash-home__banner-button:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+}
+
+.dash-home__banner-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ---------- cards ---------- */
+
+.dash-home__grid {
+  display: grid;
+  /* As many columns as fit; one column on a phone. */
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: var(--space-6);
+}
+
+.dash-home__card {
+  min-width: 0; /* lets long titles shrink instead of widening the page */
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-input);
+  background: var(--color-surface);
+}
+
+.dash-home__card-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  font-size: 1rem;
+}
+
+.dash-home__tag {
+  padding: 2px var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  color: var(--color-text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.dash-home__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash-home__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.dash-home__row-text {
+  min-width: 0;
+}
+
+.dash-home__row-title {
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.dash-home__row-detail {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+}
+
+.dash-home__note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.dash-home__note a {
+  color: var(--color-accent);
+}
+
+.dash-home__error {
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-error-border);
+  border-radius: var(--radius-input);
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+  font-size: 0.9rem;
+}
+
+/* A small outline button. It is used both for <button> and for <a>. */
+.dash-home__button {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.dash-home__button:hover {
+  background: var(--color-accent-soft);
+}
+
+.dash-home__button[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.dash-home :focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
