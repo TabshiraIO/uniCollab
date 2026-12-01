@@ -1,9 +1,4 @@
 'use strict';
-
-// server/src/controllers/chats.js
-// The functions behind each /api/chats route.
-// Every query is scoped to the current user, so nobody can read another user's chat.
-
 const poolModule = require('../db/pool');
 const { generateReply } = require('../services/llm');
 
@@ -15,7 +10,7 @@ const MAX_ID = 2147483647; // the biggest value a Postgres INTEGER can hold
 const DEFAULT_TITLE = 'New chat';
 const BUSY_MESSAGE = 'The AI is busy right now. Please try again in a minute.';
 const AI_FAILED_MESSAGE = 'The AI could not answer right now. Please try again.';
-
+const { isConfigured: isLoginOn } = require('../services/auth');
 // ---------- helpers ----------
 
 // Works whether pool.js does "module.exports = pool" or "module.exports = { pool }".
@@ -43,6 +38,7 @@ function getUserId(req) {
     const fromAuth = Number(req.user.id);
     if (Number.isInteger(fromAuth) && fromAuth > 0) return fromAuth;
   }
+  if (isLoginOn()) throw httpError(401, 'Please log in to use the chat.');
   const fromEnv = Number.parseInt(process.env.DEV_USER_ID, 10);
   return Number.isInteger(fromEnv) && fromEnv > 0 ? fromEnv : 1;
 }

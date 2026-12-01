@@ -1,12 +1,4 @@
 'use strict';
-
-// server/src/controllers/courses.js
-// The functions behind the Course Notes routes (courses and their uploaded materials).
-// Moved from notes-server/server.js (branch aorpita). The URLs and the JSON answers are
-// the same, but: it uses the shared database pool, errors are thrown and handled in one
-// place (routes/courses.js), ids and text lengths are checked, and users never see raw
-// database messages.
-
 const fs = require('fs');
 const path = require('path');
 const pool = require('../db/pool');
@@ -113,6 +105,24 @@ async function deleteCourse(req, res) {
 }
 
 // ---------- materials ----------
+// GET /api/materials?limit=5
+// The newest materials from ALL courses (for the Dashboard). Not the same as
+// GET /api/courses/:courseId/materials, which lists the materials of one course.
+async function listRecentMaterials(req, res) {
+  const requested = Number.parseInt(req.query.limit, 10);
+  // Default 5, never more than 20, so one request cannot ask for the whole table.
+  const limit = Number.isInteger(requested) ? Math.min(Math.max(requested, 1), 20) : 5;
+  const result = await pool.query(
+    `SELECT m.id, m.title, m.original_name, m.mime_type, m.size_bytes, m.created_at,
+            m.course_id, c.code AS course_code
+       FROM materials m
+       JOIN courses c ON c.id = m.course_id
+      ORDER BY m.created_at DESC, m.id DESC
+      LIMIT $1`,
+    [limit]
+  );
+  res.json(result.rows);
+}
 
 // GET /api/courses/:courseId/materials
 async function listMaterials(req, res) {
@@ -224,6 +234,7 @@ module.exports = {
   updateCourse,
   deleteCourse,
   listMaterials,
+  listRecentMaterials,
   uploadMaterial,
   sendMaterialFile,
   updateMaterial,

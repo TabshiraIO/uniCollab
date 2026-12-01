@@ -58,6 +58,7 @@ router.delete('/courses/:id', asyncHandler(controller.deleteCourse));
 router.get('/courses/:courseId/materials', asyncHandler(controller.listMaterials));
 router.post('/courses/:courseId/materials', upload.single('file'), asyncHandler(controller.uploadMaterial));
 
+router.get('/materials', asyncHandler(controller.listRecentMaterials));
 router.get('/materials/:id/file', asyncHandler(controller.sendMaterialFile));
 router.put('/materials/:id', asyncHandler(controller.updateMaterial));
 router.delete('/materials/:id', asyncHandler(controller.deleteMaterial));
