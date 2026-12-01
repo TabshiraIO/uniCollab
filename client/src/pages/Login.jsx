@@ -32,7 +32,7 @@ export default function Login() {
     setBusy(true);
     try {
       await login({ email: form.email.trim(), password: form.password });
-      navigate("/notes"); // after login, open the Notes page
+      navigate("/dashboard"); // after login, open the Dashboard page
     } catch (err) {
       setFormError(err.message);
     } finally {
