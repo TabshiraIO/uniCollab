@@ -1,7 +1,7 @@
 // client/src/pages/Dashboard.jsx
-// The home page of the app after login: a welcome line, an exam reminder and three cards.
-// Design by Naz Saleh (frontend/src/App.jsx), moved into the main app: it uses the site theme
-// and the shared menu bar, and the "Recent materials" card shows real data from the database.
+// The home page of the app after login: a search box, a welcome line, an exam reminder and three cards.
+// Design by Naz Saleh (frontend/src/App.jsx), moved into the main app: it uses the shared menu bar,
+// works in light and dark mode, and the "Recent materials" card shows real data from the database.
 
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -20,6 +20,10 @@ const SAMPLE_PARTNERS = [
   { id: 1, name: 'Student A', detail: 'Same course • 14 highlights' },
   { id: 2, name: 'Student B', detail: 'Same topic • 21 upvotes' },
 ]
+
+// How many materials the card shows, and how many we load so the search has more to look at.
+const SHOWN_MATERIALS = 5
+const LOADED_MATERIALS = 20
 
 // A short, readable file type from the MIME type saved in the database.
 function typeLabel(mimeType) {
@@ -43,13 +47,14 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [connectedIds, setConnectedIds] = useState([])
+  const [query, setQuery] = useState('')
 
   useEffect(() => {
     let cancelled = false // ignore the answers if the page is closed before they arrive
 
     async function load() {
       // Two independent requests. If the name cannot be loaded, the materials still show.
-      const [me, recent] = await Promise.allSettled([getMe(), listRecentMaterials(5)])
+      const [me, recent] = await Promise.allSettled([getMe(), listRecentMaterials(LOADED_MATERIALS)])
       if (cancelled) return
 
       if (me.status === 'fulfilled') setUser(me.value.user)
@@ -70,10 +75,33 @@ export default function Dashboard() {
     )
   }
 
+  // The search box filters the three cards (only the items that are on this page).
+  const needle = query.trim().toLowerCase()
+  const matches = (...texts) => !needle || texts.some((text) => text.toLowerCase().includes(needle))
+
+  const groups = SAMPLE_GROUPS.filter((group) => matches(group.name, group.role, group.members))
+  const partners = SAMPLE_PARTNERS.filter((partner) => matches(partner.name, partner.detail))
+  const shownMaterials = materials
+    .filter((material) => matches(material.title, material.course_code, typeLabel(material.mime_type)))
+    .slice(0, SHOWN_MATERIALS)
+
   const firstName = user && user.name ? user.name.split(' ')[0] : ''
 
   return (
     <div className="dash-home">
+      <div className="dash-home__search">
+        <label className="dash-home__sr-only" htmlFor="dash-search">
+          Search courses, materials, people
+        </label>
+        <input
+          id="dash-search"
+          type="search"
+          value={query}
+          placeholder="Search courses, materials, people"
+          onChange={(event) => setQuery(event.target.value)}
+        />
+      </div>
+
       <h1 className="dash-home__title">{firstName ? `Welcome back, ${firstName}` : 'Welcome back'}</h1>
       <p className="dash-home__subtitle">Here is your study space today</p>
 
@@ -101,18 +129,22 @@ export default function Dashboard() {
           <h2 id="dash-groups" className="dash-home__card-title">
             My groups <span className="dash-home__tag">Sample</span>
           </h2>
-          <ul className="dash-home__list">
-            {SAMPLE_GROUPS.map((group) => (
-              <li key={group.id} className="dash-home__row">
-                <div>
-                  <div className="dash-home__row-title">{group.name}</div>
-                  <div className="dash-home__row-detail">
-                    {group.role} • {group.members}
+          {groups.length === 0 ? (
+            <p className="dash-home__note">No matches.</p>
+          ) : (
+            <ul className="dash-home__list">
+              {groups.map((group) => (
+                <li key={group.id} className="dash-home__row">
+                  <div className="dash-home__row-text">
+                    <div className="dash-home__row-title">{group.name}</div>
+                    <div className="dash-home__row-detail">
+                      {group.role} • {group.members}
+                    </div>
                   </div>
-                </div>
-              </li>
-            ))}
-          </ul>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section className="dash-home__card" aria-labelledby="dash-materials">
@@ -131,9 +163,11 @@ export default function Dashboard() {
             <p className="dash-home__note">
               Nothing uploaded yet. Add a course and upload your notes in <Link to="/notes">Notes</Link>.
             </p>
+          ) : shownMaterials.length === 0 ? (
+            <p className="dash-home__note">No matches.</p>
           ) : (
             <ul className="dash-home__list">
-              {materials.map((material) => (
+              {shownMaterials.map((material) => (
                 <li key={material.id} className="dash-home__row">
                   <div className="dash-home__row-text">
                     <div className="dash-home__row-title">{material.title}</div>
@@ -161,27 +195,31 @@ export default function Dashboard() {
           <h2 id="dash-partners" className="dash-home__card-title">
             Suggested study partners <span className="dash-home__tag">Sample</span>
           </h2>
-          <ul className="dash-home__list">
-            {SAMPLE_PARTNERS.map((partner) => {
-              const connected = connectedIds.includes(partner.id)
-              return (
-                <li key={partner.id} className="dash-home__row">
-                  <div className="dash-home__row-text">
-                    <div className="dash-home__row-title">{partner.name}</div>
-                    <div className="dash-home__row-detail">{partner.detail}</div>
-                  </div>
-                  <button
-                    type="button"
-                    className="dash-home__button"
-                    aria-pressed={connected}
-                    onClick={() => toggleConnect(partner.id)}
-                  >
-                    {connected ? 'Connected' : 'Connect'}
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
+          {partners.length === 0 ? (
+            <p className="dash-home__note">No matches.</p>
+          ) : (
+            <ul className="dash-home__list">
+              {partners.map((partner) => {
+                const connected = connectedIds.includes(partner.id)
+                return (
+                  <li key={partner.id} className="dash-home__row">
+                    <div className="dash-home__row-text">
+                      <div className="dash-home__row-title">{partner.name}</div>
+                      <div className="dash-home__row-detail">{partner.detail}</div>
+                    </div>
+                    <button
+                      type="button"
+                      className="dash-home__button"
+                      aria-pressed={connected}
+                      onClick={() => toggleConnect(partner.id)}
+                    >
+                      {connected ? 'Connected' : 'Connect'}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
         </section>
       </div>
     </div>
