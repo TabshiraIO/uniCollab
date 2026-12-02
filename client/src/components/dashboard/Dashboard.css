@@ -1,27 +1,103 @@
 /* client/src/components/dashboard/Dashboard.css
-   Styles of the Dashboard home page (pages/Dashboard.jsx).
+   Styles of the Dashboard home page (pages/Dashboard.jsx), made to look like Naz Saleh's original
+   design: a centered search box and title, a deep indigo exam banner, and white cards with centered text.
+   In dark mode it uses the site theme colors instead.
    Every class starts with "dash-home", on purpose: the Notes page already uses the plain
    class names ".dashboard", ".card" and ".wrap", and its CSS must not touch this page. */
 
 .dash-home {
+  /* Light mode colors, taken from the original design. */
+  --dh-page: #f8f9fc;
+  --dh-card: #ffffff;
+  --dh-border: #e5e7eb;
+  --dh-text: #1f2430;
+  --dh-muted: #5b6270;
+  --dh-banner: #2f2b7c;
+  --dh-banner-text: #ffffff;
+  --dh-banner-muted: #d9d7f5;
+  --dh-banner-button: #ffffff;
+  --dh-banner-button-text: #1f2430;
+  --dh-button: #4b5058;
+  --dh-button-text: #ffffff;
+  --dh-button-hover: #2f3338;
+  --dh-link: #2f2b7c;
+
   box-sizing: border-box;
   min-height: calc(100dvh - var(--nav-height));
   /* Side padding keeps the content in a centered column of at most 1100px. */
-  padding: var(--space-7) max(var(--space-6), calc((100% - 1100px) / 2));
-  color: var(--color-text);
-  text-align: left;
+  padding: var(--space-6) max(var(--space-6), calc((100% - 1100px) / 2)) var(--space-8);
+  background: var(--dh-page);
+  color: var(--dh-text);
+  text-align: center;
 }
+
+/* Dark mode: use the site theme, so the page matches the rest of the app. */
+:root[data-theme='dark'] .dash-home {
+  --dh-page: var(--color-bg);
+  --dh-card: var(--color-surface);
+  --dh-border: var(--color-border);
+  --dh-text: var(--color-text);
+  --dh-muted: var(--color-text-muted);
+  --dh-banner: var(--night-bg);
+  --dh-banner-text: var(--night-text);
+  --dh-banner-muted: var(--night-text-2);
+  --dh-banner-button: var(--color-accent);
+  --dh-banner-button-text: var(--color-on-accent);
+  --dh-button: transparent;
+  --dh-button-text: var(--color-text);
+  --dh-button-hover: var(--color-accent-soft);
+  --dh-link: var(--color-accent);
+}
+
+.dash-home__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- search ---------- */
+
+.dash-home__search {
+  max-width: 420px;
+  margin: 0 auto var(--space-6);
+}
+
+.dash-home__search input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--dh-border);
+  border-radius: 10px;
+  background: var(--dh-card);
+  color: var(--dh-text);
+  font: inherit;
+  font-size: 16px; /* 16px stops phones from zooming in when the box is focused */
+}
+
+.dash-home__search input::placeholder {
+  color: var(--dh-muted);
+}
+
+/* ---------- title ---------- */
 
 .dash-home__title {
   margin: 0 0 var(--space-2);
+  color: var(--dh-text);
 }
 
 .dash-home__subtitle {
   margin: 0 0 var(--space-6);
-  color: var(--color-text-muted);
+  color: var(--dh-muted);
 }
 
-/* ---------- exam banner (night colors, like the hero) ---------- */
+/* ---------- exam banner ---------- */
 
 .dash-home__banner {
   display: flex;
@@ -30,43 +106,41 @@
   justify-content: space-between;
   gap: var(--space-5);
   margin-bottom: var(--space-6);
-  padding: var(--space-6);
-  border-radius: var(--radius-input);
-  background: var(--night-bg);
-  color: var(--night-text);
+  padding: var(--space-5) var(--space-6);
+  border-radius: 14px;
+  background: var(--dh-banner);
+  color: var(--dh-banner-text);
+  text-align: left;
 }
 
 .dash-home__banner-title {
   margin: 0 0 var(--space-2);
-  font-size: 1.15rem;
-  color: var(--night-text);
+  font-size: 1.1rem;
+  color: var(--dh-banner-text);
 }
 
 .dash-home__banner-text {
   margin: 0;
   max-width: 52ch;
-  color: var(--night-text-2);
+  color: var(--dh-banner-muted);
   font-size: 0.9rem;
 }
 
 .dash-home__banner-button {
-  min-height: 44px;
+  min-height: 42px;
   padding: 0 var(--space-5);
   border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  border-radius: 10px;
+  background: var(--dh-banner-button);
+  color: var(--dh-banner-button-text);
   font: inherit;
+  font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
 }
 
-.dash-home__banner-button:hover:not(:disabled) {
-  background: var(--color-accent-hover);
-}
-
 .dash-home__banner-button:disabled {
-  opacity: 0.55;
+  opacity: 0.6;
   cursor: not-allowed;
 }
 
@@ -76,31 +150,34 @@
   display: grid;
   /* As many columns as fit; one column on a phone. */
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: var(--space-6);
+  gap: var(--space-5);
+  align-items: start;
 }
 
 .dash-home__card {
   min-width: 0; /* lets long titles shrink instead of widening the page */
-  padding: var(--space-6);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-input);
-  background: var(--color-surface);
+  padding: var(--space-5);
+  border: 1px solid var(--dh-border);
+  border-radius: 14px;
+  background: var(--dh-card);
 }
 
 .dash-home__card-title {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--space-3);
   margin: 0 0 var(--space-4);
+  color: var(--dh-text);
   font-size: 1rem;
 }
 
 .dash-home__tag {
   padding: 2px var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--dh-border);
   border-radius: var(--radius-pill);
-  color: var(--color-text-muted);
+  color: var(--dh-muted);
   font-family: var(--font-sans);
   font-size: 0.72rem;
   font-weight: 500;
@@ -113,12 +190,15 @@
 }
 
 .dash-home__row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-4) 0;
-  border-top: 1px solid var(--color-border);
+  position: relative;
+  /* Equal side padding keeps the text centered; the right side also leaves room for the button. */
+  padding: var(--space-4) 84px;
+  border-bottom: 1px solid var(--dh-border);
+  text-align: center;
+}
+
+.dash-home__row:last-child {
+  border-bottom: 0;
 }
 
 .dash-home__row-text {
@@ -132,58 +212,74 @@
 }
 
 .dash-home__row-detail {
-  color: var(--color-text-muted);
+  color: var(--dh-muted);
   font-size: 0.8rem;
 }
 
 .dash-home__note {
   margin: 0;
-  color: var(--color-text-muted);
+  color: var(--dh-muted);
   font-size: 0.9rem;
 }
 
 .dash-home__note a {
-  color: var(--color-accent);
+  color: var(--dh-link);
 }
 
 .dash-home__error {
   margin: 0;
   padding: var(--space-4);
   border: 1px solid var(--color-error-border);
-  border-radius: var(--radius-input);
+  border-radius: 10px;
   background: var(--color-error-bg);
   color: var(--color-error-text);
   font-size: 0.9rem;
 }
 
-/* A small outline button. It is used both for <button> and for <a>. */
+/* A small solid button on the right of a row. It is used both for <button> and for <a>. */
 .dash-home__button {
-  flex-shrink: 0;
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: 32px;
   padding: 0 var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: transparent;
-  color: var(--color-text);
+  border: 1px solid var(--dh-button);
+  border-radius: 6px;
+  background: var(--dh-button);
+  color: var(--dh-button-text);
   font: inherit;
   font-size: 0.8rem;
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 }
 
+:root[data-theme='dark'] .dash-home__button {
+  border-color: var(--color-border);
+}
+
 .dash-home__button:hover {
-  background: var(--color-accent-soft);
+  background: var(--dh-button-hover);
 }
 
 .dash-home__button[aria-pressed='true'] {
-  border-color: var(--color-accent);
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
+  border-color: var(--dh-link);
+  background: transparent;
+  color: var(--dh-link);
 }
 
 .dash-home :focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+@media (max-width: 520px) {
+  .dash-home__row {
+    /* Phones: less space is available, so the buttons need less room. */
+    padding-left: 72px;
+    padding-right: 72px;
+  }
 }
