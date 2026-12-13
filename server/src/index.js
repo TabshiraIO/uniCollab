@@ -1,3 +1,5 @@
+'use strict';
+
 require('dotenv').config();
 
 const express = require('express');
@@ -18,21 +20,45 @@ app.use(cors());
 app.use(express.json());
 app.use(cookieParser());
 
-// Attach logged-in user information from the JWT cookie
+// Attach the logged-in user before protected routes.
 app.use(attachUser);
 
-// Existing routes
+// Existing application routes.
 app.use('/api/auth', authRouter);
 app.use('/api/chats', chatsRouter);
 app.use('/api/pdfs', pdfsRouter);
+
+// Course notes and course management.
 app.use('/api', coursesRouter);
 
-// New Course Group Chat routes
+// Course group chat.
 app.use('/api', courseGroupsRouter);
 
-// Health check
+// Health check.
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true });
+  res.json({
+    ok: true,
+    server: 'connected',
+  });
+});
+
+// General error handler.
+app.use((error, req, res, next) => {
+  if (res.headersSent) {
+    return next(error);
+  }
+
+  console.error(
+    '[server] Unexpected error:',
+    error?.message || error
+  );
+
+  return res.status(error.status || 500).json({
+    error:
+      error.expose === true
+        ? error.message
+        : 'Something went wrong on the server.',
+  });
 });
 
 const PORT = process.env.PORT || 5000;
