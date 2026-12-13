@@ -1,6 +1,3 @@
-// client/src/api/chats.js
-// All calls to the server live here, so components never write fetch() themselves.
-// The base path '/api' works because vite.config.js proxies /api to the Express server.
 
 const API_BASE = '/api';
 

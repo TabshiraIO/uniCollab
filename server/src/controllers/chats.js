@@ -6,7 +6,7 @@ const MAX_CONTENT_LENGTH = 4000;
 const MAX_TITLE_LENGTH = 100;
 const AUTO_TITLE_LENGTH = 40;
 const HISTORY_LIMIT = 10;
-const MAX_ID = 2147483647; // the biggest value a Postgres INTEGER can hold
+const MAX_ID = 2147483647;
 const DEFAULT_TITLE = 'New chat';
 const BUSY_MESSAGE = 'The AI is busy right now. Please try again in a minute.';
 const AI_FAILED_MESSAGE = 'The AI could not answer right now. Please try again.';
@@ -23,7 +23,6 @@ function getPool() {
   return candidate;
 }
 
-// An error that is safe to show to the user (the route's error middleware checks "expose").
 function httpError(status, message) {
   const error = new Error(message);
   error.status = status;
@@ -31,8 +30,6 @@ function httpError(status, message) {
   return error;
 }
 
-// TEMPORARY auth placeholder. When the login feature is ready, req.user.id will be used.
-// Until then, every request acts as the user in DEV_USER_ID (default 1).
 function getUserId(req) {
   if (req.user && req.user.id !== undefined && req.user.id !== null) {
     const fromAuth = Number(req.user.id);

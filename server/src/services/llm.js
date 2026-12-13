@@ -1,9 +1,5 @@
 'use strict';
 
-// server/src/services/llm.js
-// The ONLY file that talks to Gemini. Teammates can reuse generateReply().
-// It rotates between several API keys when one key runs out of quota.
-
 const COOLDOWN_MS = 60 * 1000; // a key that hit its quota rests for 60 seconds
 const REQUEST_TIMEOUT_MS = 30 * 1000; // never wait for Gemini longer than 30 seconds
 const DEFAULT_MODEL = 'gemini-2.5-flash'; // only a fallback value, the real one comes from .env
@@ -13,8 +9,7 @@ const SYSTEM_INSTRUCTION =
   'You are a friendly and concise study assistant for university students. ' +
   'Explain ideas simply, use short examples, and say honestly when you are not sure.';
 
-// Remembers which key is resting. Map key: "model|keyPosition", value: time when it may be used again.
-// We store the key POSITION, never the key itself, so a key can never leak from here.
+
 const cooldowns = new Map();
 
 // ---------- helpers ----------
