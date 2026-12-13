@@ -506,7 +506,9 @@ async function uploadGroupAttachment(req, res) {
       : mimeType === type || mimeType.startsWith(type)
   );
 
-  if (!allowed) {
+  // SVG images can contain scripts. Opened directly from our address, a script inside an SVG
+  // would run as part of our site, so SVG is not accepted.
+  if (!allowed || mimeType === 'image/svg+xml') {
     throw httpError(
       400,
       'This file type is not supported.'
