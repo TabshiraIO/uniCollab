@@ -1,12 +1,13 @@
 'use strict';
 const poolModule = require('../db/pool');
 const { generateReply } = require('../services/llm');
+const { extractPdfText } = require('../services/pdf');
 
 const MAX_CONTENT_LENGTH = 4000;
 const MAX_TITLE_LENGTH = 100;
 const AUTO_TITLE_LENGTH = 40;
 const HISTORY_LIMIT = 10;
-const MAX_ID = 2147483647; // the biggest value a Postgres INTEGER can hold
+const MAX_ID = 2147483647;
 const DEFAULT_TITLE = 'New chat';
 const BUSY_MESSAGE = 'The AI is busy right now. Please try again in a minute.';
 const AI_FAILED_MESSAGE = 'The AI could not answer right now. Please try again.';
@@ -23,7 +24,6 @@ function getPool() {
   return candidate;
 }
 
-// An error that is safe to show to the user (the route's error middleware checks "expose").
 function httpError(status, message) {
   const error = new Error(message);
   error.status = status;
@@ -31,8 +31,6 @@ function httpError(status, message) {
   return error;
 }
 
-// TEMPORARY auth placeholder. When the login feature is ready, req.user.id will be used.
-// Until then, every request acts as the user in DEV_USER_ID (default 1).
 function getUserId(req) {
   if (req.user && req.user.id !== undefined && req.user.id !== null) {
     const fromAuth = Number(req.user.id);
@@ -178,11 +176,58 @@ async function sendMessage(req, res) {
   const chatId = parseChatId(req.params.id);
   if (!chatId) throw httpError(400, 'Invalid chat id.');
   const content = readContent(req.body);
+  const allowedModes = ['tutor', 'exam', 'quiz', 'simple'];
+
+  const requestedMode = req.body?.mode || 'tutor';
+
+  if (!allowedModes.includes(requestedMode)) {
+    throw httpError(400, 'Invalid study mode selected.');
+  }
   const userId = getUserId(req);
 
   // 2. Load the chat (404 if it is not mine).
   const chat = await findChat(db, chatId, userId);
   if (!chat) throw httpError(404, 'Chat not found.');
+    // 2.5 Extract the uploaded PDF, if one was attached.
+  let documentContext = '';
+  let documentTruncated = false;
+  let userText = content;
+
+  if (req.file) {
+    try {
+      const extracted = await extractPdfText(req.file.buffer);
+
+      documentContext = extracted.text;
+      documentTruncated = extracted.truncated;
+
+      // Store the filename in chat history, not the extracted document text.
+      const uploadedFileName = (req.file.originalname || 'document.pdf')
+        .replace(/\\/g, '/')
+        .split('/')
+        .pop()
+        .replace(/[\r\n\0]/g, '')
+        .slice(0, 150);
+
+      userText = `${content}\n\n[Attached PDF: ${uploadedFileName}]`;
+    } catch (error) {
+      console.error('[chats] PDF extraction failed.');
+
+      const knownMessage = error?.message;
+
+      if (
+        knownMessage === 'The uploaded file is not a valid PDF.' ||
+        knownMessage === 'The uploaded PDF is empty.' ||
+        knownMessage === 'No readable text was found. Scanned PDFs are not supported yet.'
+      ) {
+        throw httpError(400, knownMessage);
+      }
+
+      throw httpError(
+        400,
+        'We could not read this PDF. It may be password-protected, damaged, or scanned.'
+      );
+    }
+  }
 
   // 3. Load the last messages as history, oldest first.
   // (The inner query takes the newest ones, the outer query puts them back in order.)
@@ -205,7 +250,12 @@ async function sendMessage(req, res) {
   // 4. Call the AI FIRST. If it fails, we save nothing.
   let assistantText;
   try {
-    assistantText = await generateReply(history, content);
+    assistantText = await generateReply(
+    history,
+    content,
+    requestedMode,
+    documentContext
+  );
   } catch (error) {
     const status = error && error.status === 429 ? 503 : 502;
     console.error(`[chats] The AI call failed (status ${status}).`);
@@ -216,12 +266,19 @@ async function sendMessage(req, res) {
   const saved = await saveExchange(db, {
     chat,
     userId,
-    userText: content,
+    userText,
     assistantText,
     isFirstMessage,
   });
 
-  res.status(201).json(saved);
+  res.status(201).json({
+    ...saved,
+    ...(documentTruncated
+      ? {
+          documentNotice:
+            'The PDF was longer than the extraction limit. Only the first 60,000 characters were provided to the AI.',
+        }
+      : {}),
+  });
 }
-
 module.exports = { getUserId, listChats, createChat, getMessages, sendMessage };

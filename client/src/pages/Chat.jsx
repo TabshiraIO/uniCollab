@@ -1,6 +1,3 @@
-// client/src/pages/Chat.jsx
-// The chat page: sidebar on the left, conversation on the right.
-// The URL decides which chat is open: /chat (empty state) or /chat/:chatId.
 
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -12,24 +9,34 @@ import '../components/chat/Chat.css';
 
 const MAX_MESSAGE_LENGTH = 4000;
 
+function getAttachmentLabel(file) {
+  const safeName = (file?.name || 'document.pdf')
+    .replace(/\\/g, '/')
+    .split('/')
+    .pop()
+    .replace(/[\r\n\0]/g, '')
+    .slice(0, 150);
+
+  return `[Attached PDF: ${safeName}]`;
+}
+
 export default function Chat() {
-  const { chatId } = useParams(); // a string like "5", or undefined on /chat
+  const { chatId } = useParams();
   const navigate = useNavigate();
 
   const [chats, setChats] = useState([]);
   const [chatsLoading, setChatsLoading] = useState(true);
   const [messages, setMessages] = useState([]);
-  // Start as "loading" when the page opens on a chat URL, to avoid a flash of "No messages".
   const [messagesLoading, setMessagesLoading] = useState(Boolean(chatId));
   const [draft, setDraft] = useState('');
+  const [studyMode, setStudyMode] = useState('tutor');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [attachment, setAttachment] = useState(null);
 
-  // Always holds the chat id currently in the URL. Async code reads it to check
-  // "is the user still looking at the same chat?" after waiting for the server.
   const chatIdRef = useRef(chatId);
-  // The chat whose messages are already in memory, so we do not fetch them again.
   const loadedChatIdRef = useRef(null);
   const menuButtonRef = useRef(null);
 
@@ -37,9 +44,9 @@ export default function Chat() {
     chatIdRef.current = chatId;
   }, [chatId]);
 
-  // Load the sidebar list once.
   useEffect(() => {
-    let cancelled = false; // stops old requests from changing state after unmount
+    let cancelled = false;
+
     async function load() {
       try {
         const data = await listChats();
@@ -50,13 +57,14 @@ export default function Chat() {
         if (!cancelled) setChatsLoading(false);
       }
     }
+
     load();
+
     return () => {
       cancelled = true;
     };
   }, []);
 
-  // Load the messages whenever the chat in the URL changes.
   useEffect(() => {
     if (!chatId) {
       loadedChatIdRef.current = null;
@@ -65,25 +73,28 @@ export default function Chat() {
       return undefined;
     }
 
-    // We just created or filled this chat ourselves, so the messages are already here.
     if (loadedChatIdRef.current === chatId) {
       setMessagesLoading(false);
       return undefined;
     }
 
-    let cancelled = false; // ignore the answer if the user opened another chat meanwhile
+    let cancelled = false;
+
     async function load() {
       setMessagesLoading(true);
       setMessages([]);
+
       try {
         const data = await getMessages(chatId);
         if (cancelled) return;
+
         setMessages(data.messages);
         loadedChatIdRef.current = chatId;
       } catch (loadError) {
         if (cancelled) return;
+
         setError(loadError.message);
-        // A wrong or foreign chat id (400/404): go back to the empty state.
+
         if (loadError.status === 400 || loadError.status === 404) {
           navigate('/chat', { replace: true });
         }
@@ -91,21 +102,24 @@ export default function Chat() {
         if (!cancelled) setMessagesLoading(false);
       }
     }
+
     load();
+
     return () => {
       cancelled = true;
     };
   }, [chatId, navigate]);
 
-  // Escape closes the off-canvas sidebar on phones.
   useEffect(() => {
     if (!sidebarOpen) return undefined;
+
     function onKeyDown(event) {
       if (event.key === 'Escape') {
         setSidebarOpen(false);
-        if (menuButtonRef.current) menuButtonRef.current.focus();
+        menuButtonRef.current?.focus();
       }
     }
+
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
   }, [sidebarOpen]);
@@ -126,44 +140,75 @@ export default function Chat() {
 
   async function handleSend() {
     const text = draft.trim();
+    const selectedFile = attachment;
+
     if (!text || sending || messagesLoading) return;
 
     setError('');
+    setNotice('');
     setSending(true);
     setDraft('');
 
-    // Optimistic message: show it right away, replace it with the saved one later.
     const tempId = `temp-${Date.now()}`;
+    const displayedUserText = selectedFile
+      ? `${text}\n\n${getAttachmentLabel(selectedFile)}`
+      : text;
+
     setMessages((previous) => [
       ...previous,
-      { id: tempId, role: 'user', content: text, created_at: new Date().toISOString(), pending: true },
+      {
+        id: tempId,
+        role: 'user',
+        content: displayedUserText,
+        created_at: new Date().toISOString(),
+        pending: true,
+      },
     ]);
 
-    const startedOnChatId = chatId; // the chat that was open when the user pressed send
+    const startedOnChatId = chatId;
     let targetChatId = chatId;
     let createdChat = null;
 
-    // True while the user is still looking at the chat where they pressed send.
-    const stillHere = () => (chatIdRef.current || '') === (startedOnChatId || '');
+    const stillHere = () =>
+      (chatIdRef.current || '') === (startedOnChatId || '');
 
     try {
-      // From the empty state we must create the chat first.
       if (!targetChatId) {
         const created = await createChat();
         createdChat = created.chat;
-        targetChatId = String(createdChat.id);
+        targetChatId = String(created.chat.id);
+
         setChats((previous) => [createdChat, ...previous]);
       }
 
-      const result = await sendMessage(targetChatId, text);
+      // The fourth argument is the selected PDF, or null for a normal message.
+      const result = await sendMessage(
+        targetChatId,
+        text,
+        studyMode,
+        selectedFile
+      );
 
-      // Update the sidebar (the first message sets the title).
       setChats((previous) => {
-        const exists = previous.some((chat) => chat.id === result.chat.id);
+        const exists = previous.some(
+          (chat) => chat.id === result.chat.id
+        );
+
         return exists
-          ? previous.map((chat) => (chat.id === result.chat.id ? result.chat : chat))
+          ? previous.map((chat) =>
+              chat.id === result.chat.id ? result.chat : chat
+            )
           : [result.chat, ...previous];
       });
+
+      // The upload succeeded, so clear the attachment.
+      setAttachment((current) =>
+        current === selectedFile ? null : current
+      );
+
+      if (result.documentNotice) {
+        setNotice(result.documentNotice);
+      }
 
       if (stillHere()) {
         setMessages((previous) =>
@@ -171,19 +216,24 @@ export default function Chat() {
             .filter((message) => message.id !== tempId)
             .concat(result.userMessage, result.assistantMessage)
         );
+
         if (createdChat) {
-          loadedChatIdRef.current = targetChatId; // messages are already in memory
+          loadedChatIdRef.current = targetChatId;
           navigate(`/chat/${targetChatId}`);
         }
       }
     } catch (sendError) {
       setError(sendError.message);
+
       if (stillHere()) {
-        // Remove the optimistic message and give the text back so nothing is lost.
-        setMessages((previous) => previous.filter((message) => message.id !== tempId));
+        setMessages((previous) =>
+          previous.filter((message) => message.id !== tempId)
+        );
+
+        // Restore the message text. Keep the PDF selected for retry.
         setDraft(text);
+
         if (createdChat) {
-          // The empty chat exists now. Open it so a retry does not create another one.
           loadedChatIdRef.current = targetChatId;
           navigate(`/chat/${targetChatId}`);
         }
@@ -193,10 +243,13 @@ export default function Chat() {
     }
   }
 
-  // The title comes from the sidebar list, so we do not need a second state for it.
   let title = 'New chat';
+
   if (chatId) {
-    const current = chats.find((chat) => String(chat.id) === chatId);
+    const current = chats.find(
+      (chat) => String(chat.id) === chatId
+    );
+
     title = current ? current.title : 'Chat';
   }
 
@@ -213,7 +266,13 @@ export default function Chat() {
         onClose={closeSidebar}
       />
 
-      {sidebarOpen && <div className="chat-overlay" onClick={closeSidebar} aria-hidden="true" />}
+      {sidebarOpen && (
+        <div
+          className="chat-overlay"
+          onClick={closeSidebar}
+          aria-hidden="true"
+        />
+      )}
 
       <section className="chat-main" aria-label="Conversation">
         <header className="chat-header">
@@ -228,17 +287,33 @@ export default function Chat() {
           >
             ☰
           </button>
+
           <h1 className="chat-header__title">{title}</h1>
         </header>
 
         {error && (
           <div className="chat-error" role="alert">
             <span>{error}</span>
+
             <button
               type="button"
               className="chat-error__close"
               onClick={() => setError('')}
               aria-label="Dismiss error"
+            >
+              ×
+            </button>
+          </div>
+        )}
+
+        {notice && (
+          <div className="chat-notice" role="status">
+            <span>{notice}</span>
+
+            <button
+              type="button"
+              onClick={() => setNotice('')}
+              aria-label="Dismiss notice"
             >
               ×
             </button>
@@ -259,6 +334,10 @@ export default function Chat() {
           disabled={sending || messagesLoading}
           waiting={sending}
           maxLength={MAX_MESSAGE_LENGTH}
+          studyMode={studyMode}
+          onStudyModeChange={setStudyMode}
+          attachment={attachment}
+          onAttachmentChange={setAttachment}
         />
       </section>
     </div>
