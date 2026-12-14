@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import ChatSidebar from '../components/chat/ChatSidebar.jsx';
 import MessageList from '../components/chat/MessageList.jsx';
 import MessageInput from '../components/chat/MessageInput.jsx';
+import { CloseIcon, MenuIcon } from '../components/chat/icons.jsx';
 import { createChat, getMessages, listChats, sendMessage } from '../api/chats.js';
 import '../components/chat/Chat.css';
 
@@ -136,6 +137,12 @@ export default function Chat() {
   function handleSelectChat(id) {
     setSidebarOpen(false);
     navigate(`/chat/${id}`);
+  }
+
+  // A suggestion card only fills the message box and puts the cursor there. Nothing is sent.
+  function handleSuggest(prompt) {
+    setDraft(prompt);
+    document.getElementById('chat-message')?.focus();
   }
 
   async function handleSend() {
@@ -285,7 +292,7 @@ export default function Chat() {
             aria-expanded={sidebarOpen}
             aria-controls="chat-sidebar"
           >
-            ☰
+            <MenuIcon />
           </button>
 
           <h1 className="chat-header__title">{title}</h1>
@@ -301,7 +308,7 @@ export default function Chat() {
               onClick={() => setError('')}
               aria-label="Dismiss error"
             >
-              ×
+              <CloseIcon width={16} height={16} />
             </button>
           </div>
         )}
@@ -315,7 +322,7 @@ export default function Chat() {
               onClick={() => setNotice('')}
               aria-label="Dismiss notice"
             >
-              ×
+              <CloseIcon width={16} height={16} />
             </button>
           </div>
         )}
@@ -325,6 +332,7 @@ export default function Chat() {
           loading={messagesLoading}
           hasChat={Boolean(chatId)}
           sending={sending}
+          onSuggest={handleSuggest}
         />
 
         <MessageInput

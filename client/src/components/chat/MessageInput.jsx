@@ -1,11 +1,26 @@
-
 // client/src/components/chat/MessageInput.jsx
-// Chat composer with PDF attachment support.
+// Chat composer: one rounded panel with the message box, a PDF button, the study mode and Send.
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowUpIcon, CloseIcon, PaperclipIcon } from './icons.jsx';
 
 const SHOW_COUNTER_FROM = 3500;
 const MAX_FILE_SIZE = 25 * 1024 * 1024; // 25 MB
+
+const STUDY_MODES = [
+  { value: 'tutor', label: 'Tutor' },
+  { value: 'exam', label: 'Exam preparation' },
+  { value: 'quiz', label: 'Quiz' },
+  { value: 'simple', label: 'Simple explanations' },
+];
+
+function formatFileSize(bytes) {
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(0)} KB`;
+  }
+
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 export default function MessageInput({
   value,
@@ -24,6 +39,7 @@ export default function MessageInput({
   const wasWaitingRef = useRef(waiting);
   const [fileError, setFileError] = useState('');
 
+  // Grow the box with the text, up to the max-height in the CSS.
   useLayoutEffect(() => {
     const textarea = textareaRef.current;
     if (!textarea) return;
@@ -33,6 +49,7 @@ export default function MessageInput({
     textarea.style.height = `${textarea.scrollHeight + borders}px`;
   }, [value]);
 
+  // After the answer arrives, put the cursor back in the message box.
   useEffect(() => {
     if (wasWaitingRef.current && !waiting && textareaRef.current) {
       textareaRef.current.focus();
@@ -86,71 +103,46 @@ export default function MessageInput({
     setFileError('');
   }
 
-  function formatFileSize(bytes) {
-    if (bytes < 1024 * 1024) {
-      return `${(bytes / 1024).toFixed(0)} KB`;
-    }
-
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  }
-
   const length = value.length;
   const showCounter = length >= SHOW_COUNTER_FROM;
   const nearLimit = length >= maxLength - 100;
+  // A message needs some text, even when a PDF is attached (the server asks a question about the PDF).
+  const canSend = !disabled && value.trim().length > 0;
+
+  let placeholder = 'Ask a question or discuss your study material...';
+  if (waiting) placeholder = 'Generating response...';
+  else if (attachment) placeholder = 'Ask something about this PDF...';
 
   return (
     <form className="chat-input" onSubmit={handleSubmit}>
       <div className="chat-input__inner">
-
-        <div className="chat-mode-selector">
-          <label htmlFor="study-mode">Study mode</label>
-
-          <select
-            id="study-mode"
-            value={studyMode}
-            onChange={(event) => onStudyModeChange(event.target.value)}
-            disabled={disabled}
-          >
-            <option value="tutor">Tutor</option>
-            <option value="exam">Exam preparation</option>
-            <option value="quiz">Quiz</option>
-            <option value="simple">Simple explanations</option>
-          </select>
-        </div>
-
-        {attachment && (
-          <div className="chat-attachment">
-            <div className="chat-attachment__details">
+        <div className="chat-composer">
+          {attachment && (
+            <div className="chat-attachment">
               <span className="chat-attachment__type">PDF</span>
 
               <div className="chat-attachment__info">
-                <span className="chat-attachment__name">
-                  {attachment.name}
-                </span>
-                <span className="chat-attachment__size">
-                  {formatFileSize(attachment.size)}
-                </span>
+                <span className="chat-attachment__name">{attachment.name}</span>
+                <span className="chat-attachment__size">{formatFileSize(attachment.size)}</span>
               </div>
+
+              <button
+                type="button"
+                className="chat-attachment__remove"
+                onClick={removeAttachment}
+                disabled={disabled}
+                aria-label="Remove attached PDF"
+                title="Remove attachment"
+              >
+                <CloseIcon width={16} height={16} />
+              </button>
             </div>
+          )}
 
-            <button
-              type="button"
-              className="chat-attachment__remove"
-              onClick={removeAttachment}
-              disabled={disabled}
-              aria-label="Remove attached PDF"
-              title="Remove attachment"
-            >
-              ×
-            </button>
-          </div>
-        )}
+          <label className="chat-visually-hidden" htmlFor="chat-message">
+            Your message
+          </label>
 
-        <label className="chat-visually-hidden" htmlFor="chat-message">
-          Your message
-        </label>
-
-        <div className="chat-input__row">
           <textarea
             id="chat-message"
             ref={textareaRef}
@@ -159,57 +151,74 @@ export default function MessageInput({
             value={value}
             maxLength={maxLength}
             disabled={disabled}
-            placeholder={
-              waiting
-                ? 'Generating response...'
-                : 'Ask a question or discuss your study material...'
-            }
+            placeholder={placeholder}
             aria-describedby="chat-input-help"
             onChange={(event) => onChange(event.target.value)}
             onKeyDown={handleKeyDown}
           />
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".pdf,application/pdf"
-            className="chat-visually-hidden"
-            onChange={handleFileSelect}
-            disabled={disabled}
-            tabIndex={-1}
-            aria-label="Choose a PDF file"
-          />
+          <div className="chat-composer__toolbar">
+            <div className="chat-composer__tools">
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf,application/pdf"
+                className="chat-visually-hidden"
+                onChange={handleFileSelect}
+                disabled={disabled}
+                tabIndex={-1}
+                aria-label="Choose a PDF file"
+              />
 
-          <button
-            type="button"
-            className="chat-input__attach"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={disabled}
-            aria-label="Attach a PDF"
-            title="Attach PDF"
-          >
-            <svg
-              width="19"
-              height="19"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m21.4 11.1-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5" />
-            </svg>
-          </button>
+              <button
+                type="button"
+                className="chat-icon-button"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={disabled}
+                aria-label="Attach a PDF"
+                title="Attach a PDF"
+              >
+                <PaperclipIcon />
+              </button>
 
-          <button
-            type="submit"
-            className="chat-input__send"
-            disabled={disabled || (!value.trim() && !attachment)}
-          >
-            {waiting ? 'Sending...' : 'Send'}
-          </button>
+              <div className="chat-mode-selector">
+                <label className="chat-visually-hidden" htmlFor="study-mode">
+                  Study mode
+                </label>
+                <select
+                  id="study-mode"
+                  value={studyMode}
+                  onChange={(event) => onStudyModeChange?.(event.target.value)}
+                  disabled={disabled}
+                  title="Study mode"
+                >
+                  {STUDY_MODES.map((mode) => (
+                    <option key={mode.value} value={mode.value}>
+                      {mode.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="chat-composer__send">
+              {showCounter && (
+                <span className={nearLimit ? 'chat-input__counter is-near-limit' : 'chat-input__counter'}>
+                  {length} / {maxLength}
+                </span>
+              )}
+
+              <button
+                type="submit"
+                className="chat-input__send"
+                disabled={!canSend}
+                aria-label={waiting ? 'Sending message' : 'Send message'}
+                title="Send"
+              >
+                {waiting ? <span className="chat-spinner" aria-hidden="true" /> : <ArrowUpIcon width={20} height={20} />}
+              </button>
+            </div>
+          </div>
         </div>
 
         {fileError && (
@@ -219,21 +228,8 @@ export default function MessageInput({
         )}
 
         <p id="chat-input-help" className="chat-input__help">
-          {showCounter ? (
-            <span
-              className={
-                nearLimit
-                  ? 'chat-input__counter is-near-limit'
-                  : 'chat-input__counter'
-              }
-            >
-              {length} / {maxLength}
-            </span>
-          ) : (
-            <span className="chat-input__hint">
-              Enter to send · Shift+Enter for a new line
-            </span>
-          )}
+          <span className="chat-input__hint">Enter to send · Shift+Enter for a new line · </span>
+          AI can make mistakes. Check important information.
         </p>
       </div>
     </form>
