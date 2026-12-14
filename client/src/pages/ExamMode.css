@@ -1,0 +1,111 @@
+
+.exam {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 20px;
+  text-align: left;
+}
+
+.exam h1 {
+  margin: 0 0 8px;
+}
+
+.exam-intro {
+  color: #555;
+  margin: 0 0 28px;
+}
+
+.exam-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.exam-button {
+  font: inherit;
+  padding: 8px 18px;
+  border: 1px solid #1f4e3d;
+  background: #1f4e3d;
+  color: #fff;
+  cursor: pointer;
+}
+
+.exam-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.exam-question {
+  border-top: 1px solid #ddd;
+  padding: 24px 0;
+}
+
+.exam-question h2 {
+  font-size: 1.05rem;
+  margin: 0 0 12px;
+}
+
+.exam-option {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  text-align: left;
+  color: #222;
+  background: #fff;
+  border: 1px solid #ccc;
+  cursor: pointer;
+}
+
+.exam-option.selected {
+  border-color: #1f4e3d;
+}
+
+.exam-option.correct {
+  border-color: #1f7a3d;
+  background: #eaf5ee;
+}
+
+.exam-option.wrong {
+  border-color: #c2410c;
+  background: #fdf0ea;
+}
+
+.exam-explain {
+  color: #555;
+  margin: 12px 0 0;
+}
+
+.exam-error {
+  color: #c2410c;
+}
+
+.exam-score {
+  margin-top: 24px;
+  font-weight: 600;
+}
+/* Answer options: full solid colours, no border (full solid colours). */
+.exam .exam-option {
+  border: none !important;
+  background: #334155 !important;
+  color: #ffffff !important;
+}
+
+.exam .exam-option:hover {
+  background: #1e293b !important;
+}
+
+.exam .exam-option.selected {
+  background: #c2410c !important;
+}
+
+.exam .exam-option.correct {
+  background: #15803d !important;
+}
+
+.exam .exam-option.wrong {
+  background: #b91c1c !important;
+}
