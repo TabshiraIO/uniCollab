@@ -1,3 +1,4 @@
+
 // client/src/api/chats.js
 // All calls to the server live here, so components never write fetch() themselves.
 // The base path '/api' works because vite.config.js proxies /api to the Express server.
@@ -6,17 +7,31 @@ const API_BASE = '/api';
 
 function makeError(message, status) {
   const error = new Error(message);
-  error.status = status; // 0 means "could not reach the server"
+  error.status = status;
   return error;
 }
 
 async function request(path, options = {}) {
   let response;
+
+  const isFormData =
+    typeof FormData !== 'undefined' &&
+    options.body instanceof FormData;
+
+  const headers = {
+    ...(options.headers || {}),
+  };
+
+  // Let the browser set the multipart boundary for FormData.
+  // JSON requests retain their existing Content-Type.
+  if (options.body && !isFormData) {
+    headers['Content-Type'] = 'application/json';
+  }
+
   try {
     response = await fetch(`${API_BASE}${path}`, {
       ...options,
-      // Only send a JSON header when we actually send a body.
-      headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: Object.keys(headers).length ? headers : undefined,
     });
   } catch (networkError) {
     throw makeError(
@@ -25,8 +40,8 @@ async function request(path, options = {}) {
     );
   }
 
-  // The body may be empty or not JSON (for example when the proxy cannot reach the server).
   let data = null;
+
   try {
     data = await response.json();
   } catch (parseError) {
@@ -35,17 +50,24 @@ async function request(path, options = {}) {
 
   if (!response.ok) {
     let message = `Something went wrong (error ${response.status}).`;
+
     if (data && typeof data.error === 'string') {
-      message = data.error; // use the server's friendly message
+      message = data.error;
     } else if (response.status >= 500) {
-      message = 'The server is not responding. Please make sure it is running and try again.';
+      message =
+        'The server is not responding. Please make sure it is running and try again.';
     }
+
     throw makeError(message, response.status);
   }
 
   if (data === null) {
-    throw makeError('The server sent an unexpected reply.', response.status);
+    throw makeError(
+      'The server sent an unexpected reply.',
+      response.status
+    );
   }
+
   return data;
 }
 
@@ -68,9 +90,29 @@ export function getMessages(chatId) {
 }
 
 // -> { userMessage, assistantMessage, chat }
-export function sendMessage(chatId, content) {
-  return request(`/chats/${encodeURIComponent(chatId)}/messages`, {
+export function sendMessage(chatId, content, mode = 'tutor', pdf = null) {
+  const path = `/chats/${encodeURIComponent(chatId)}/messages`;
+
+  // Normal text message: preserve the existing JSON request.
+  if (!pdf) {
+    return request(path, {
+      method: 'POST',
+      body: JSON.stringify({
+        content,
+        mode,
+      }),
+    });
+  }
+
+  // PDF message: send text, study mode, and file as multipart form data.
+  const formData = new FormData();
+
+  formData.append('content', content);
+  formData.append('mode', mode);
+  formData.append('pdf', pdf);
+
+  return request(path, {
     method: 'POST',
-    body: JSON.stringify({ content }),
+    body: formData,
   });
 }
