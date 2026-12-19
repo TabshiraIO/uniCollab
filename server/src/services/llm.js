@@ -5,7 +5,7 @@
 // It rotates between several API keys when one key runs out of quota.
 
 const COOLDOWN_MS = 60 * 1000; // a key that hit its quota rests for 60 seconds
-const REQUEST_TIMEOUT_MS = 30 * 1000; // never wait for Gemini longer than 30 seconds
+const REQUEST_TIMEOUT_MS = 30 * 1000; // normal chat: never wait for Gemini longer than 30 seconds
 const DEFAULT_MODEL = 'gemini-2.5-flash'; // only a fallback value, the real one comes from .env
 const DEFAULT_MAX_OUTPUT_TOKENS = 800;
 
@@ -82,7 +82,8 @@ function isCooling(model, keyIndex) {
 }
 
 // Our app uses "assistant", Gemini uses "model". Gemini also wants the chat to start with a user message.
-function buildContents(history, userMessage) {
+// media = pictures or PDFs to show to Gemini together with the last message: [{ mimeType, data (base64) }]
+function buildContents(history, userMessage, media) {
   const contents = [];
   for (const item of Array.isArray(history) ? history : []) {
     if (!item || typeof item.content !== 'string') continue;
@@ -93,27 +94,40 @@ function buildContents(history, userMessage) {
       parts: [{ text: item.content }],
     });
   }
-  contents.push({ role: 'user', parts: [{ text: userMessage }] });
+
+  const lastParts = [];
+  for (const item of Array.isArray(media) ? media : []) {
+    if (item && typeof item.mimeType === 'string' && typeof item.data === 'string') {
+      lastParts.push({ inlineData: { mimeType: item.mimeType, data: item.data } });
+    }
+  }
+  lastParts.push({ text: userMessage });
+
+  contents.push({ role: 'user', parts: lastParts });
   return contents;
 }
 
 // One single call to Gemini with one key. Returns the answer text or throws.
-async function callGemini(sdk, apiKey, model, contents, maxOutputTokens) {
+async function callGemini(sdk, apiKey, model, contents, settings) {
   const ai = new sdk.GoogleGenAI({ apiKey });
 
-  // AbortController lets us cancel the request after 30 seconds.
+  // AbortController lets us cancel the request when it takes too long.
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), settings.timeoutMs);
   try {
-    const response = await ai.models.generateContent({
-      model,
-      contents,
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        maxOutputTokens,
-        abortSignal: controller.signal,
-      },
-    });
+    const config = {
+      systemInstruction: settings.systemInstruction,
+      maxOutputTokens: settings.maxOutputTokens,
+      abortSignal: controller.signal,
+    };
+    // flash models "think" first, and thinking tokens use up maxOutputTokens.
+    // Turning thinking off keeps all tokens for the real answer (so the JSON is not cut).
+  if (/gemini-3/i.test(model) && !/pro/i.test(model)) config.thinkingConfig = { thinkingLevel: 'low' };
+else if (/gemini-2\.5-flash/i.test(model) && !/lite/i.test(model)) config.thinkingConfig = { thinkingBudget: 0 };
+    // asks Gemini to answer with valid JSON only
+    if (settings.json) config.responseMimeType = 'application/json';
+
+    const response = await ai.models.generateContent({ model, contents, config });
     const text = typeof response.text === 'string' ? response.text.trim() : '';
     // An empty answer is useless, so we treat it as a failure and save nothing.
     if (!text) throw makeError(502, 'Gemini returned an empty answer.');
@@ -125,7 +139,7 @@ async function callGemini(sdk, apiKey, model, contents, maxOutputTokens) {
 
 // Try one model with every key (each key at most once).
 // Returns { text } on success, or { failure: 'quota' | 'other' } when it did not work.
-async function tryModel(sdk, model, keys, contents, maxOutputTokens) {
+async function tryModel(sdk, model, keys, contents, settings) {
   let sawQuota = false;
 
   for (let index = 0; index < keys.length; index += 1) {
@@ -137,7 +151,7 @@ async function tryModel(sdk, model, keys, contents, maxOutputTokens) {
     }
 
     try {
-      const text = await callGemini(sdk, keys[index], model, contents, maxOutputTokens);
+      const text = await callGemini(sdk, keys[index], model, contents, settings);
       return { text };
     } catch (error) {
       const info = classify(error);
@@ -150,7 +164,10 @@ async function tryModel(sdk, model, keys, contents, maxOutputTokens) {
       }
 
       if (info.isBadKey) {
-        console.warn(`[llm] key #${position} was rejected (status ${info.status}), skipping it.`);
+        console.warn(
+          `[llm] key #${position} was rejected (status ${info.status}), skipping it.`,
+          redact(error && error.message, keys).slice(0, 300)
+        );
         continue;
       }
 
@@ -169,8 +186,14 @@ async function tryModel(sdk, model, keys, contents, maxOutputTokens) {
 // ---------- the function other files use ----------
 
 // history = [{ role: 'user' | 'assistant', content }], oldest first.
+// options (all optional, normal chat does not need them):
+//   media: [{ mimeType, data }]  pictures or PDFs to show to Gemini
+//   maxOutputTokens, timeoutMs, systemInstruction
+//   json: true  -> Gemini must answer with valid JSON
 // Returns the answer as text. Throws an error with status 429 (quota) or 502 (anything else).
-async function generateReply(history, userMessage) {
+async function generateReply(history, userMessage, options) {
+  const extra = options || {};
+
   const keys = readKeys();
   if (keys.length === 0) {
     console.error('[llm] No Gemini API key found. Set GEMINI_API_KEYS in server/.env.');
@@ -179,8 +202,16 @@ async function generateReply(history, userMessage) {
 
   const mainModel = process.env.GEMINI_MODEL || DEFAULT_MODEL;
   const fallbackModel = process.env.GEMINI_FALLBACK_MODEL || '';
-  const maxOutputTokens = Number(process.env.GEMINI_MAX_OUTPUT_TOKENS) || DEFAULT_MAX_OUTPUT_TOKENS;
-  const contents = buildContents(history, userMessage);
+
+  const settings = {
+    maxOutputTokens:
+      Number(extra.maxOutputTokens) || Number(process.env.GEMINI_MAX_OUTPUT_TOKENS) || DEFAULT_MAX_OUTPUT_TOKENS,
+    timeoutMs: Number(extra.timeoutMs) || REQUEST_TIMEOUT_MS,
+    systemInstruction: extra.systemInstruction || SYSTEM_INSTRUCTION,
+    json: Boolean(extra.json),
+  };
+
+  const contents = buildContents(history, userMessage, extra.media);
 
   let sdk;
   try {
@@ -190,13 +221,13 @@ async function generateReply(history, userMessage) {
     throw makeError(502, 'The AI library could not be loaded.');
   }
 
-  const mainResult = await tryModel(sdk, mainModel, keys, contents, maxOutputTokens);
+  const mainResult = await tryModel(sdk, mainModel, keys, contents, settings);
   if (mainResult.text) return mainResult.text;
 
   // The main model did not work. Try the fallback model once.
   if (fallbackModel && fallbackModel !== mainModel) {
     console.warn(`[llm] Trying the fallback model ${fallbackModel}.`);
-    const fallbackResult = await tryModel(sdk, fallbackModel, keys, contents, maxOutputTokens);
+    const fallbackResult = await tryModel(sdk, fallbackModel, keys, contents, settings);
     if (fallbackResult.text) return fallbackResult.text;
   }
 

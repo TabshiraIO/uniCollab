@@ -1,4 +1,3 @@
-
 const API_BASE = '/api';
 
 function makeError(message, status) {
@@ -7,20 +6,7 @@ function makeError(message, status) {
   return error;
 }
 
-// -> { questions: [{ question, options, answerIndex, explanation }] }
-export async function generateQuestions(file, count) {
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('count', count);
-
-  let response;
-  try {
-    // No Content-Type header here: the browser sets it by itself for files.
-    response = await fetch(`${API_BASE}/exam/generate`, { method: 'POST', body: formData });
-  } catch (networkError) {
-    throw makeError('Cannot reach the server. Make sure it is running.', 0);
-  }
-
+async function readResponse(response) {
   let data = null;
   try {
     data = await response.json();
@@ -35,6 +21,38 @@ export async function generateQuestions(file, count) {
         : `Something went wrong (error ${response.status}).`;
     throw makeError(message, response.status);
   }
-
   return data;
+}
+
+// -> { questions: [{ type, question, options?, answerIndex?, answer?, explanation }] }
+export async function generateQuestions(file, count, userInput = '', previousQuestions = []) {
+  const formData = new FormData();
+  if (file) formData.append('file', file);
+  formData.append('count', count);
+  formData.append('userInput', userInput);
+  formData.append('previousQuestions', JSON.stringify(previousQuestions));
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/exam/generate`, { method: 'POST', body: formData });
+  } catch (networkError) {
+    throw makeError('Cannot reach the server. Make sure it is running.', 0);
+  }
+  return readResponse(response);
+}
+
+// items = [{ index, question, modelAnswer, studentAnswer }]
+// -> { results: [{ index, score, feedback }] }
+export async function gradeAnswers(items) {
+  let response;
+  try {
+    response = await fetch(`${API_BASE}/exam/grade`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items }),
+    });
+  } catch (networkError) {
+    throw makeError('Cannot reach the server. Make sure it is running.', 0);
+  }
+  return readResponse(response);
 }
