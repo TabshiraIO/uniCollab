@@ -240,7 +240,10 @@ app.post('/api/materials/upload', (req, res) => {
 });
 
 app.post('/api/exam-mode/prepare', async (req, res) => {
-  const { prompt = 'I have a CSE327 exam', days = 3 } = req.body;
+  const { prompt = '', days = 3 } = req.body || {};
+  if (typeof prompt !== 'string' || !prompt.trim()) {
+    return res.status(400).json({ error: 'Please enter a course name and exam topics.' });
+  }
   const courseCode = normalizeCourseCode(prompt);
   const numDays = Math.max(1, Math.min(14, Number(days) || 3));
 
@@ -296,8 +299,9 @@ app.post('/api/exam-mode/prepare', async (req, res) => {
     };
   };
 
-  if (sourceChunks.length === 0 || !ai) {
-    return res.json(buildFallback());
+  if (!ai) {
+    if (sourceChunks.length > 0) return res.json(buildFallback());
+    return res.status(503).json({ error: 'AI service is not configured.' });
   }
 
   try {
@@ -321,22 +325,29 @@ Revision days requested: ${numDays}
 Here are extracted study chunks from uploaded course materials and group notes:
 ${JSON.stringify(compactNotes, null, 2)}
 
-Create an exam prep guide grounded in these materials. Return ONLY valid JSON in this exact shape:
+Create an exam prep guide for the student request, for any academic subject.
+If relevant materials exist, prioritize them and cite only actual supplied metadata.
+If no relevant materials exist, use general academic knowledge. Do not invent a university syllabus.
+If a course code alone is ambiguous, ask for the course name or topics rather than guessing.
+For clear requests, provide at least five useful topics with definitions, explanations and examples, five practice questions, and a revision plan for ${numDays} days.
+For general-knowledge topics use pageNumber: null, materialTitle: "AI Generated Notes", uploadedBy: "Gemini AI", sourceTag: "AI-generated study notes".
+Importance percentages are estimated study priorities, not exam predictions.
+Return ONLY valid JSON in this exact shape:
 {
   "importantTopics": [
     {
       "rank": 1,
       "title": "Topic title",
       "summary": "Concise exam-focused summary",
-      "pageNumber": 14,
-      "materialTitle": "Source file name",
-      "uploadedBy": "Uploader name",
+      "pageNumber": null,
+      "materialTitle": "AI Generated Notes",
+      "uploadedBy": "Gemini AI",
       "importancePercent": 95,
-      "sourceTag": "From <materialTitle> (<uploadedBy>)"
+      "sourceTag": "AI-generated study notes"
     }
   ],
   "practiceQuestions": [
-    { "question": "Exam practice question grounded in the notes" }
+    { "question": "Relevant exam practice question" }
   ],
   "revisionPlan": [
     { "day": "Day 1", "focus": "Specific topic(s) to revise" }
@@ -347,6 +358,15 @@ Create an exam prep guide grounded in these materials. Return ONLY valid JSON in
     );
 
     const parsed = parseJsonFromText(response.text || '');
+    if (!Array.isArray(parsed.importantTopics) || !parsed.importantTopics.length) {
+      throw new Error('No study topics returned');
+    }
+    if (sourceChunks.length === 0) {
+      parsed.importantTopics = parsed.importantTopics.map(topic => ({
+        ...topic, pageNumber: null, materialTitle: 'AI Generated Notes',
+        uploadedBy: 'Gemini AI', sourceTag: 'AI-generated study notes'
+      }));
+    }
     return res.json({
       courseCode,
       materialsCount: matchingMaterials.length,
@@ -355,8 +375,9 @@ Create an exam prep guide grounded in these materials. Return ONLY valid JSON in
       revisionPlan: Array.isArray(parsed.revisionPlan) ? parsed.revisionPlan : []
     });
   } catch (err) {
-    console.warn('Gemini prepare fallback used:', err.message);
-    return res.json(buildFallback());
+    console.warn('Gemini prepare error:', err.message);
+    if (sourceChunks.length > 0) return res.json(buildFallback());
+    return res.status(503).json({ error: 'Unable to generate study notes right now. Please try again.' });
   }
 });
 

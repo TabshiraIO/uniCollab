@@ -1,7 +1,6 @@
 # UniCollab: project structure and ownership
 
-Owners: **[D]** Course + Dashboard, **[P]** PDF, **[E]** Exam Mode, **[C]** AI Chat (Tabshira), **[S]** Shared (tell the group before editing)
-
+Owners: **[D]** Course + Dashboard, **[P]** PDF, **[E]** Exam Mode (Aisha Nawal), **[C]** AI Chat (Tabshira), **[S]** Shared (tell the group before editing)
 ```
 unicollab/
 ├── README.md                              [S]
