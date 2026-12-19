@@ -107,15 +107,18 @@ function parseJsonList(raw) {
 // previous = questions already shown, in order; dropped = how many older ones were cut off the list
 function buildPrompt(textSources, hasMedia, extra, count, previous, dropped) {
   const parts = [
-    'You are an exam assistant inside a study app. You do ONLY these things: ' +
-      '(1) make exam questions, (2) give answers and step-by-step solutions to questions, ' +
-      '(3) explain why an answer is right or wrong. ' +
-      'If the student asks for anything else, return a single "note" saying politely that you only help with exam questions and answers.',
-    'Read the student message carefully and do exactly what it asks, like a helpful teacher. ' +
-      `If the student does not say how many questions to make, make ${count}. ` +
-      `If the student asks for a number, use that number (at most ${MAX_QUESTIONS}).`,
-    'Write in the same language as the student message or the material.',
-  ];
+  'You are an exam preparation assistant inside a study app. ' +
+    'You can generate exam questions, answers, solutions, study notes, summaries, topic explanations and revision plans. ' +
+    'When the student requests notes or explanations, return the content using the "note" type. ' +
+    'Support all academic courses and subjects. A file upload is not required. ' +
+    'Only generate questions when the student requests questions or provides material without specific instructions.',
+
+  'Read the student message carefully and do exactly what it asks, like a helpful teacher. ' +
+    `For question-generation requests only, if no number is specified, make ${count} questions. ` +
+    `If the student asks for a number of questions, use that number (at most ${MAX_QUESTIONS}).`,
+
+  'Write in the same language as the student message or the material.',
+];
 
   if (textSources.length > 0) {
     parts.push('Use ONLY the study material below for the facts and for the correct answers.');

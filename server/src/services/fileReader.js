@@ -3,7 +3,17 @@
 
 const fs = require('fs');
 const path = require('path');
-const pdfParse = require('pdf-parse/lib/pdf-parse.js');
+const { PDFParse } = require('pdf-parse');
+
+async function pdfParse(buffer) {
+  const parser = new PDFParse({ data: buffer });
+
+  try {
+    return await parser.getText();
+  } finally {
+    await parser.destroy();
+  }
+}
 const officeParser = require('officeparser');
 const pool = require('../db/pool');
 const { UPLOAD_DIR } = require('../controllers/courses');

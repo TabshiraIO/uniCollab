@@ -125,8 +125,10 @@ export default function ExamMode() {
     setSets((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
   }
 
-  async function handleMake() {
-    const input = text.trim();
+async function handleMake(mode = 'questions') {
+  const input = mode === 'notes'
+    ? 'Prepare detailed study notes, summaries and explanations with examples. Do not generate practice questions. Topic: ' + text.trim()
+    : text.trim();
     if (busy) return;
 
     if (!file && input.length < 20) {
@@ -419,9 +421,21 @@ export default function ExamMode() {
             </select>
           </label>
 
-          <button className="exam-send" onClick={handleMake} disabled={busy}>
-            {busy ? 'Making questions...' : 'Make questions'}
-          </button>
+          <button
+  className="exam-send"
+  onClick={() => handleMake('notes')}
+  disabled={busy}
+>
+  {busy ? 'Processing...' : 'Prepare Me'}
+</button>
+
+<button
+  className="exam-send"
+  onClick={() => handleMake()}
+  disabled={busy}
+>
+  {busy ? 'Making questions...' : 'Make questions'}
+</button>
         </div>
 
         {error && <p className="exam-error">{error}</p>}
