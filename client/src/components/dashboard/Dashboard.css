@@ -283,3 +283,9 @@
     padding-right: 72px;
   }
 }
+
+/* Exam Mode link in the banner: it is an <a> now, so it needs no underline. */
+a.dash-home__banner-button {
+  text-decoration: none;
+  display: inline-block;
+}

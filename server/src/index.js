@@ -11,6 +11,7 @@ const { attachUser } = require('./services/auth');
 const authRouter = require('./routes/auth');
 const chatsRouter = require('./routes/chats');
 const pdfsRouter = require('./routes/pdfs');
+const examRouter = require('./routes/exam');
 const coursesRouter = require('./routes/courses');
 const courseGroupsRouter = require('./routes/courseGroups');
 
@@ -27,6 +28,7 @@ app.use(attachUser);
 app.use('/api/auth', authRouter);
 app.use('/api/chats', chatsRouter);
 app.use('/api/pdfs', pdfsRouter);
+app.use('/api/exam', examRouter);
 
 // Course notes and course management.
 app.use('/api', coursesRouter);

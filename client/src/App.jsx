@@ -7,6 +7,7 @@ import Chat from './pages/Chat.jsx'
 import PdfWorkspace from './pages/PdfWorkspace.jsx'
 import Notes from './pages/Notes.jsx'
 import Dashboard from './pages/Dashboard.jsx'
+import ExamMode from './pages/ExamMode.jsx'
 
 export default function App() {
   return (
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="/chat/:chatId" element={<Chat />} />
         <Route path="/pdf" element={<PdfWorkspace />} />
         <Route path="/notes" element={<Notes />} />
+                <Route path="/exam" element={<ExamMode />} />
       </Route>
     </Routes>
   )

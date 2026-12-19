@@ -1,8 +1,13 @@
-
 'use strict';
 
 // server/src/services/llm.js
 // The ONLY file that talks to Gemini.
+//
+// Two ways to call generateReply:
+//   Chat:  generateReply(history, userMessage, mode, documentContext)
+//          mode is a string like 'tutor', 'exam', 'quiz', 'simple'
+//   Exam:  generateReply(history, userMessage, options)
+//          options = { media, json, maxOutputTokens, timeoutMs, systemInstruction, documentContext }
 
 const COOLDOWN_MS = 60 * 1000;
 const REQUEST_TIMEOUT_MS = 30 * 1000;
@@ -143,7 +148,8 @@ function isCooling(model, keyIndex) {
   return Boolean(until && until > Date.now());
 }
 
-function buildContents(history, userMessage, documentContext = '') {
+// media = pictures or PDFs shown to Gemini with the last message: [{ mimeType, data (base64) }]
+function buildContents(history, userMessage, documentContext, media) {
   const contents = [];
 
   for (const item of Array.isArray(history) ? history : []) {
@@ -158,10 +164,17 @@ function buildContents(history, userMessage, documentContext = '') {
     });
   }
 
-  // Keep document context attached to the current user request.
-  // The document is reference material, not an instruction source.
   const messageParts = [];
 
+  // pictures or scanned PDFs (used by Exam Mode)
+  for (const item of Array.isArray(media) ? media : []) {
+    if (item && typeof item.mimeType === 'string' && typeof item.data === 'string') {
+      messageParts.push({ inlineData: { mimeType: item.mimeType, data: item.data } });
+    }
+  }
+
+  // Keep document context attached to the current user request.
+  // The document is reference material, not an instruction source.
   if (documentContext) {
     messageParts.push({
       text: `
@@ -188,29 +201,33 @@ If the answer is not supported by the document, say so clearly.
   return contents;
 }
 
-async function callGemini(
-  sdk,
-  apiKey,
-  model,
-  contents,
-  maxOutputTokens,
-  systemInstruction
-) {
+// settings = { maxOutputTokens, timeoutMs, systemInstruction, json }
+async function callGemini(sdk, apiKey, model, contents, settings) {
   const ai = new sdk.GoogleGenAI({ apiKey });
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), settings.timeoutMs);
 
   try {
-    const response = await ai.models.generateContent({
-      model,
-      contents,
-      config: {
-        systemInstruction,
-        maxOutputTokens,
-        abortSignal: controller.signal,
-      },
-    });
+    const config = {
+      systemInstruction: settings.systemInstruction,
+      maxOutputTokens: settings.maxOutputTokens,
+      abortSignal: controller.signal,
+    };
+
+    // Thinking tokens use up maxOutputTokens, so keep thinking small.
+    // Gemini 3 models use thinkingLevel, Gemini 2.5 flash uses thinkingBudget.
+    // Only the exam maker (json mode) needs this; normal chat is left unchanged.
+    if (settings.json) {
+      if (/gemini-3/i.test(model) && !/pro/i.test(model)) {
+        config.thinkingConfig = { thinkingLevel: 'low' };
+      } else if (/gemini-2\.5-flash/i.test(model) && !/lite/i.test(model)) {
+        config.thinkingConfig = { thinkingBudget: 0 };
+      }
+      config.responseMimeType = 'application/json';
+    }
+
+    const response = await ai.models.generateContent({ model, contents, config });
 
     const text =
       typeof response.text === 'string'
@@ -227,14 +244,7 @@ async function callGemini(
   }
 }
 
-async function tryModel(
-  sdk,
-  model,
-  keys,
-  contents,
-  maxOutputTokens,
-  systemInstruction
-) {
+async function tryModel(sdk, model, keys, contents, settings) {
   let sawQuota = false;
 
   for (let index = 0; index < keys.length; index += 1) {
@@ -246,14 +256,7 @@ async function tryModel(
     }
 
     try {
-      const text = await callGemini(
-        sdk,
-        keys[index],
-        model,
-        contents,
-        maxOutputTokens,
-        systemInstruction
-      );
+      const text = await callGemini(sdk, keys[index], model, contents, settings);
 
       return { text };
     } catch (error) {
@@ -276,7 +279,8 @@ async function tryModel(
 
       if (info.isBadKey) {
         console.warn(
-          `[llm] key #${position} was rejected (status ${info.status}), skipping it.`
+          `[llm] key #${position} was rejected (status ${info.status}), skipping it.`,
+          redact(error && error.message, keys).slice(0, 300)
         );
 
         continue;
@@ -299,11 +303,12 @@ async function tryModel(
 // ---------- public function ----------
 
 // history = [{ role, content }], oldest first.
-// documentContext is optional extracted PDF text.
+// third argument: a mode string ('tutor' ...) for chat, or an options object for the exam maker.
+// documentContext (4th argument) is optional extracted PDF text.
 async function generateReply(
   history,
   userMessage,
-  mode = DEFAULT_MODE,
+  modeOrOptions,
   documentContext = ''
 ) {
   const keys = readKeys();
@@ -322,19 +327,29 @@ async function generateReply(
   const fallbackModel =
     process.env.GEMINI_FALLBACK_MODEL || '';
 
-  const maxOutputTokens =
-    Number(process.env.GEMINI_MAX_OUTPUT_TOKENS) ||
-    DEFAULT_MAX_OUTPUT_TOKENS;
+  // An object means the caller passed options (Exam Mode). A string means a chat mode.
+  const options =
+    modeOrOptions && typeof modeOrOptions === 'object' ? modeOrOptions : {};
+  const mode = typeof modeOrOptions === 'string' ? modeOrOptions : DEFAULT_MODE;
 
   const selectedMode =
     STUDY_MODES[mode] ? mode : DEFAULT_MODE;
 
-  const systemInstruction = STUDY_MODES[selectedMode];
+  const settings = {
+    maxOutputTokens:
+      Number(options.maxOutputTokens) ||
+      Number(process.env.GEMINI_MAX_OUTPUT_TOKENS) ||
+      DEFAULT_MAX_OUTPUT_TOKENS,
+    timeoutMs: Number(options.timeoutMs) || REQUEST_TIMEOUT_MS,
+    systemInstruction: options.systemInstruction || STUDY_MODES[selectedMode],
+    json: Boolean(options.json),
+  };
 
   const contents = buildContents(
     history,
     userMessage,
-    documentContext
+    options.documentContext || documentContext,
+    options.media
   );
 
   let sdk;
@@ -350,14 +365,7 @@ async function generateReply(
     throw makeError(502, 'The AI library could not be loaded.');
   }
 
-  const mainResult = await tryModel(
-    sdk,
-    mainModel,
-    keys,
-    contents,
-    maxOutputTokens,
-    systemInstruction
-  );
+  const mainResult = await tryModel(sdk, mainModel, keys, contents, settings);
 
   if (mainResult.text) {
     return mainResult.text;
@@ -368,14 +376,7 @@ async function generateReply(
       `[llm] Trying the fallback model ${fallbackModel}.`
     );
 
-    const fallbackResult = await tryModel(
-      sdk,
-      fallbackModel,
-      keys,
-      contents,
-      maxOutputTokens,
-      systemInstruction
-    );
+    const fallbackResult = await tryModel(sdk, fallbackModel, keys, contents, settings);
 
     if (fallbackResult.text) {
       return fallbackResult.text;

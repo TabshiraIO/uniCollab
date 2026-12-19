@@ -113,15 +113,9 @@ export default function Dashboard() {
             Get ranked topics, practice questions and a revision plan from your materials.
           </p>
         </div>
-        {/* Disabled until Exam Mode is connected to the app. Then this becomes a <Link to="/exam">. */}
-        <button
-          type="button"
-          className="dash-home__banner-button"
-          disabled
-          title="Exam Mode is not connected to the app yet"
-        >
+               <Link to="/exam" className="dash-home__banner-button">
           Open Exam Mode
-        </button>
+        </Link>
       </section>
 
       <div className="dash-home__grid">
