@@ -109,9 +109,23 @@ async function listCourses(req, res) {
 }
 
 // POST /api/courses
+// Courses are shared by all users, so reuse an existing course with the same code.
 
 async function createCourse(req, res) {
   const { code, title } = readCourseFields(req.body);
+
+  const existing = await pool.query(
+    `SELECT id, code, title
+     FROM courses
+     WHERE UPPER(code) = UPPER($1)
+     ORDER BY id
+     LIMIT 1`,
+    [code]
+  );
+
+  if (existing.rows.length > 0) {
+    return res.status(200).json(existing.rows[0]);
+  }
 
   const result = await pool.query(
     `INSERT INTO courses (code, title)
