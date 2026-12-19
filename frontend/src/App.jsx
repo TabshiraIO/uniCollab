@@ -47,7 +47,7 @@ export default function App() {
   const [connectedIds, setConnectedIds] = useState([]);
 
   // Feature 1: Exam Mode state
-  const [prompt, setPrompt] = useState('I have a CSE327 exam');
+  const [prompt, setPrompt] = useState('');
   const [days, setDays] = useState(3);
   const [examData, setExamData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -398,7 +398,7 @@ export default function App() {
                 type="text"
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                placeholder="I have a CSE327 exam"
+               placeholder="Enter any course name and exam topics"
                 style={{ flex: 1, padding: '10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
               />
               <input
