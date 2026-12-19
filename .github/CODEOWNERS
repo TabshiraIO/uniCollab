@@ -1,0 +1,8 @@
+# Exam Mode - Aisha Nawal
+
+/server/src/db/schema/03_exam.sql @Aisha-Nawal
+/server/src/routes/exam.js @Aisha-Nawal
+/server/src/controllers/exam.js @Aisha-Nawal
+/client/src/pages/ExamMode.jsx @Aisha-Nawal
+/client/src/components/exam/ @Aisha-Nawal
+/client/src/api/exam.js @Aisha-Nawal
